@@ -294,7 +294,7 @@
         <div class="chartcard"><h3>Structures by type</h3><p class="meta muted">Colored by structure class.</p><div class="cbox"><canvas id="cType"></canvas></div></div>
         <div class="chartcard"><h3>Structures by reach</h3><p class="meta muted">Built structures, stacked by class.</p><div class="cbox"><canvas id="cReach"></canvas></div></div>
         <div class="chartcard wide"><h3>Build records over the season</h3><p class="meta muted" id="tlMeta">Structures by the build date on each record.</p><div class="cbox" style="height:220px"><canvas id="cTime"></canvas></div></div>
-        <div class="chartcard wide"><h3>Built vs. design by reach</h3><p class="meta muted">Built count / 2026 design estimate. Click a reach to see it on the map.</p>
+        <div class="chartcard wide"><h3>Built by reach</h3><p class="meta muted">Structures built in each reach. Click a reach to see it on the map.</p>
           <table id="bvdTable"><thead><tr><th>Reach</th><th>BDA</th><th>PALS</th><th>Other</th><th>Total</th><th>Posts</th></tr></thead><tbody></tbody></table>
         </div>
       </div>
@@ -642,41 +642,58 @@ const CFG = {
     const n = arr.length || 1, t = tally(arr, "cls");
     return `<div class="mix">${CFG.classOrder.filter(c => t[c]).map(c => `<i style="width:${100*t[c]/n}%;background:${clsOf(c).color}"></i>`).join("")}</div>`;
   }
-  function seasonLede(arr){
-    const S = CFG.season, endMs = Date.parse(S.endISO + "T23:59:59Z");
-    const later = arr.filter(s => s.date && s.date > endMs);
-    const lastDate = later.length ? Math.max(...later.map(s => s.date)) : null;
-    const reaches = new Set(arr.map(s => s.reach)).size, t = tally(arr, "cls");
-    return `Over <b>${S.hitches} hitches and ${S.days} field days</b> between ${S.start} and ${S.end}${lastDate ? `, with follow-up work through ${fmtShort(lastDate)}` : ""},
-      crews built <b>${fmt(arr.length)} low-tech structures</b> across ${reaches} reaches of Bridge Creek — led by <b>${t.BDA||0} beaver dam analogs</b>
-      and <b>${t.PALS||0} post-assisted log structures</b> designed to slow water, store sediment, and reconnect the creek to its floodplain.`;
+  function typeCard(arr){
+    if(!arr.length) return "";
+    const tt = {}; arr.forEach(s => { (tt[s.type] ||= {n:0, cls:s.cls}).n++; });
+    return `<div class="card"><h4>Structure types</h4><ul class="typelist">${Object.entries(tt).sort((a,b) => b[1].n - a[1].n).map(([t,o]) =>
+      `<li><span class="dot" style="background:${clsOf(o.cls).color}"></span>${esc(t)}<b>${o.n}</b></li>`).join("")}</ul></div>`;
+  }
+  function classCard(arr){
+    if(!arr.length) return "";
+    const t = tally(arr, "cls"), n = arr.length;
+    return `<div class="card"><h4>Structure classes</h4>${mixBar(arr).replace('class="mix"','class="mix" style="height:10px;margin:0 0 10px"')}
+      <ul class="typelist">${CFG.classOrder.filter(c => t[c]).map(c => `<li><span class="dot" style="background:${clsOf(c).color}"></span>${esc(clsOf(c).label)}
+      <b>${t[c]}<span class="muted" style="font-family:var(--bd);font-size:12px;font-weight:400"> · ${Math.round(100*t[c]/n)}%</span></b></li>`).join("")}</ul></div>`;
+  }
+  function photoCard(arr, id){
+    const ph = []; arr.forEach(s => s.photos.forEach((x,k) => ph.push({s, ph:x, k})));
+    if(!ph.length) return {html:"", ph};
+    return {ph, html:`<div class="card"><h4>Photos${state.cls ? " · " + esc(clsOf(state.cls).label) : ""}</h4><div class="strip">${ph.slice(0,8).map((e,i) =>
+      `<button data-i="${i}" title="${esc(e.s.type)}"><img loading="lazy" src="${thumb(e.ph.url,400)}" alt="${esc(e.s.type)}, ${esc(e.s.reach)}"></button>`).join("")}</div>
+      ${ph.length > 8 ? `<button class="linkbtn" id="allPh">See all ${ph.length} photos →</button>` : ""}</div>`};
+  }
+  function wireSide(ph){
+    const side = $("#side");
+    side.querySelectorAll(".strip button").forEach(btn => btn.addEventListener("click", () => openModal(ph, +btn.dataset.i)));
+    const ap = $("#allPh"); if(ap) ap.addEventListener("click", () => setView("photos"));
+    const bk = $("#backAll"); if(bk) bk.addEventListener("click", () => setReach("", true));
+    side.scrollTop = 0;
   }
   function renderSidebar(){
     const side = $("#side");
     if(!state.reach){
-      const arr = filtered();
-      let h = `<p class="lede">${seasonLede(D.structures)}</p>`;
-      if(state.cls) h += `<p class="lede muted" style="font-size:13.5px">Showing <b>${arr.length}</b> ${esc(clsOf(state.cls).label)} structures.</p>`;
-      h += `<p class="muted" style="font-size:12.5px;margin:0 0 4px">Click a reach below or on the map to see its details.</p>`;
-      CFG.treatmentOrder.forEach(t => {
-        const rs = D.reaches.filter(r => r.treatment === t); if(!rs.length) return;
-        const T = trOf(t);
-        h += `<div class="grouphd"><span class="sq" style="background:${T.color}"></span>${T.label}</div>`;
-        rs.forEach(r => {
-          const sub = r.structures.filter(inFilter), d = designOf(r);
-          const meta = d ? `Design est. ${d.BDA + d.PALS}` : (r.polygon ? (r.p.Confinement || "") : "Mapped from field points");
-          h += `<div class="rcard" style="--c:${T.color}" data-reach="${esc(r.name)}">
-            <div><div class="nm">${esc(r.name)}</div><div class="sm">${esc(meta)}${r.note ? " · <b style='color:#994C1D'>Deferred</b>" : ""}</div></div>
-            <div class="ct">${sub.length || "–"}<small>built</small></div>${sub.length ? mixBar(sub) : ""}</div>`;
-        });
-      });
-      side.innerHTML = h;
-      side.querySelectorAll(".rcard").forEach(el => el.addEventListener("click", () => setReach(el.dataset.reach, true)));
-      side.scrollTop = 0;
+      const arr = filtered(), S = CFG.season, t = tally(arr, "cls");
+      const posts = arr.reduce((a,s) => a + (s.posts||0), 0);
+      const reaches = new Set(arr.map(s => s.reach)).size;
+      const endMs = Date.parse(S.endISO + "T23:59:59Z"), later = arr.filter(s => s.date && s.date > endMs);
+      const P = photoCard(arr);
+      let h = `<div class="rhead"><h3>2026 treatment summary</h3><span class="tag" style="background:#994C1D">${esc(state.cls ? clsOf(state.cls).label : "All structures")}</span></div>
+        <div class="metrics">
+          <div class="metric"><div class="v">${fmt(arr.length)}</div><div class="l">structures built</div></div>
+          <div class="metric" style="border-top-color:#994C1D"><div class="v">${fmt(posts)}</div><div class="l">posts recorded</div></div>
+          <div class="metric" style="border-top-color:#7A4A2A"><div class="v">${reaches}</div><div class="l">reaches treated</div></div>
+          <div class="metric" style="border-top-color:#3C7FC3"><div class="v">${t.BDA||0}</div><div class="l">beaver dam analogs</div></div>
+          <div class="metric" style="border-top-color:#994C1D"><div class="v">${t.PALS||0}</div><div class="l">PALS / wood structures</div></div>
+          <div class="metric" style="border-top-color:#6D8873"><div class="v">${S.days}</div><div class="l">field days · ${S.hitches} hitches</div></div>
+        </div>
+        <div class="card"><h4>Build season</h4><p>Main build ${esc(S.start)} – ${esc(S.end)} over ${S.hitches} hitches and ${S.days} field days${later.length ? `, with follow-up work on ${later.length} structure${later.length>1?"s":""} through ${fmtShort(Math.max(...later.map(s => s.date)))}` : ""}.</p></div>
+        ${classCard(arr)}${typeCard(arr)}${P.html}
+        <p class="muted" style="font-size:12.5px;margin:4px 2px 0">Click a reach on the map, or use the Reach filter, to see its details.</p>`;
+      side.innerHTML = h; wireSide(P.ph);
       return;
     }
     const r = D.reachByName.get(state.reach), T = trOf(r.treatment), p = r.p;
-    const all = r.structures, arr = all.filter(inFilter), b = splitBuilt(all), d = designOf(r);
+    const all = r.structures, arr = all.filter(inFilter);
     const posts = all.reduce((a,s) => a + (s.posts||0), 0);
     const sin = (p.Channel_Length && p.Valley_Length) ? (p.Channel_Length / p.Valley_Length).toFixed(2) : null;
     const nPhotos = arr.reduce((a,s) => a + s.photos.length, 0);
@@ -691,35 +708,12 @@ const CFG = {
         <div class="metric" style="border-top-color:#6D8873"><div class="v">${p.Channel_Gradient != null ? p.Channel_Gradient + "%" : "–"}</div><div class="l">channel gradient</div></div>
         <div class="metric" style="border-top-color:#6D8873"><div class="v" style="font-size:${p.Confinement && p.Confinement.length > 8 ? 16 : 22}px">${esc(p.Confinement || "–")}</div><div class="l">confinement${sin ? " · sinuosity " + sin : ""}</div></div>` : ""}
       </div>`;
-    if(r.note) h += `<div class="card status"><h4>2026 status</h4><p>${esc(r.note)}</p></div>`;
-    if(!r.polygon) h += `<div class="card status"><h4>Field-added reach</h4><p>This reach is named on as-built records but has no design reach polygon. Structures are shown at their recorded locations.</p></div>`;
-    if(d){
-      const mx = Math.max(d.BDA, d.PALS, b.BDA, b.PALS, 1);
-      h += `<div class="card"><h4>Built vs. design</h4><div class="bvd">
-        <span>BDA</span><div class="bar"><i style="width:${100*d.BDA/mx}%;background:#d6e4f2"></i><i style="width:${100*b.BDA/mx}%;background:${clsOf("BDA").color};height:6px;top:2px"></i></div><span class="n">${b.BDA} <span>/ ${d.BDA}</span></span>
-        <span>PALS</span><div class="bar"><i style="width:${100*d.PALS/mx}%;background:#ecd9cc"></i><i style="width:${100*b.PALS/mx}%;background:${clsOf("PALS").color};height:6px;top:2px"></i></div><span class="n">${b.PALS} <span>/ ${d.PALS}</span></span>
-        ${b.Other ? `<span>Other</span><div></div><span class="n">${b.Other}</span>` : ""}
-      </div><p class="muted" style="font-size:12px;margin-top:8px">Dark bar = built; pale bar = design estimate. Field-fitting is expected to shift counts.</p></div>`;
-    }
-    if(all.length){
-      const tt = {}; all.forEach(s => { (tt[s.type] ||= {n:0, cls:s.cls}).n++; });
-      h += `<div class="card"><h4>Structure types</h4><ul class="typelist">${Object.entries(tt).sort((a,b) => b[1].n - a[1].n).map(([t,o]) =>
-        `<li><span class="dot" style="background:${clsOf(o.cls).color}"></span>${esc(t)}<b>${o.n}</b></li>`).join("")}</ul></div>`;
-    }
-    const ph = []; arr.forEach(s => s.photos.forEach((x,k) => ph.push({s, ph:x, k})));
-    if(ph.length){
-      h += `<div class="card"><h4>Photos${state.cls ? " · " + esc(clsOf(state.cls).label) : ""}</h4><div class="strip">${ph.slice(0,8).map((e,i) =>
-        `<button data-i="${i}" title="${esc(e.s.type)}"><img loading="lazy" src="${thumb(e.ph.url,400)}" alt="${esc(e.s.type)}, ${esc(e.s.reach)}"></button>`).join("")}</div>
-        ${ph.length > 8 ? `<button class="linkbtn" id="allPh">See all ${ph.length} photos →</button>` : ""}</div>`;
-    }
+    const P = photoCard(arr);
+    h += classCard(all) + typeCard(all) + P.html;
     if(p.Design_Narrative) h += `<div class="card"><h4>Design intent</h4><p>${esc(p.Design_Narrative)}</p></div>`;
     if(p.Risk_Description) h += `<div class="card"><h4>Risk notes</h4><p>${esc(p.Risk_Description)}</p></div>`;
     if(p.Reach_Description) h += `<div class="card"><h4>Description</h4><p>${esc(p.Reach_Description)}</p></div>`;
-    side.innerHTML = h;
-    $("#backAll").addEventListener("click", () => setReach("", true));
-    side.querySelectorAll(".strip button").forEach(btn => btn.addEventListener("click", () => openModal(ph, +btn.dataset.i)));
-    const ap = $("#allPh"); if(ap) ap.addEventListener("click", () => setView("photos"));
-    side.scrollTop = 0;
+    side.innerHTML = h; wireSide(P.ph);
   }
 
   /* ---------------- photos ---------------- */
@@ -742,15 +736,13 @@ const CFG = {
     const arr = filtered(), S = CFG.season;
     const posts = arr.reduce((a,s) => a + (s.posts||0), 0), withPosts = arr.filter(s => s.posts != null).length;
     const reachesBuilt = new Set(arr.map(s => s.reach));
-    const design = D.reaches.filter(r => r.treatment === "Structural Treatments");
-    const designTreated = design.filter(r => r.structures.some(inFilter)).length;
     const nPh = arr.reduce((a,s) => a + s.photos.length, 0);
     const rbd = arr.filter(s => /reinforced beaver dam/i.test(s.type)).length;
     $("#statsMeta").innerHTML = `Showing: <b>${esc(filterLabel())}</b>. Live from ArcGIS Online${D.lastEdit ? ", data last edited " + fmtDate(D.lastEdit) : ""}.`;
     $("#kpis").innerHTML = [
       [fmt(arr.length), "structures built", `${Object.keys(tally(arr,"type")).length} structure types`],
       [fmt(posts), "posts recorded", `on ${withPosts} of ${arr.length} structures`],
-      [state.reach ? reachesBuilt.size : designTreated, state.reach ? "reach" : "design reaches treated", state.reach ? esc(state.reach) : `of ${design.length} designated for 2026` + (reachesBuilt.size > designTreated ? ` · ${reachesBuilt.size} reaches in all` : "")],
+      [reachesBuilt.size, reachesBuilt.size === 1 ? "reach treated" : "reaches treated", state.reach ? esc(state.reach) : "with structures built in 2026"],
       [S.days, "field days", `${S.hitches} hitches · ${S.start} – ${S.end}`],
       [fmt(nPh), "as-built photos", `${arr.filter(s => s.photos.length).length} structures photographed`],
       [rbd, "natural beaver dams reinforced", "with posts and material"]
@@ -787,26 +779,20 @@ const CFG = {
         backgroundColor:days.map(d => d > endISO ? "#994C1D" : "#6D8873"), borderRadius:4}]},
       options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{grid:{color:"#eef1f3"}, ticks:{precision:0}}, x:{grid:{display:false}}}}});
 
-    // Built vs design table (respects structure-class filter; all reaches unless one is chosen)
-    const tb = $("#bvdTable tbody"); let h = ""; const T = {bD:0, pD:0};
-    CFG.treatmentOrder.forEach(t => {
-      const rs = D.reaches.filter(r => r.treatment === t && (!state.reach || r.name === state.reach)); if(!rs.length) return;
-      h += `<tr class="group"><td colspan="6">${esc(trOf(t).label)}</td></tr>`;
-      rs.forEach(r => {
-        const sub = r.structures.filter(inFilter), b = splitBuilt(sub), d = designOf(r), tot = sub.length;
-        if(d){ T.bD += d.BDA; T.pD += d.PALS; }
-        const cell = (v, dv) => d ? `${v}<span class="of"> / ${dv}</span>` : (v || "<span class='of'>–</span>");
-        h += `<tr data-reach="${esc(r.name)}"><td>${esc(r.name)}${r.note ? " <span class='of'>(deferred)</span>" : ""}</td><td>${cell(b.BDA, d && d.BDA)}</td><td>${cell(b.PALS, d && d.PALS)}</td>
-          <td>${b.Other || "<span class='of'>–</span>"}</td><td class="${d && !tot ? "zero" : ""}"><b>${tot || (d ? 0 : "–")}</b></td><td>${fmt(sub.reduce((a,s)=>a+(s.posts||0),0)) || "–"}</td></tr>`;
-      });
+    // Built by reach table (respects both filters)
+    const tb = $("#bvdTable tbody"); let h = "";
+    rnames.forEach(n => {
+      const sub = arr.filter(s => s.reach === n), b = splitBuilt(sub);
+      h += `<tr data-reach="${esc(n)}"><td>${esc(n)}</td><td>${b.BDA || "<span class='of'>–</span>"}</td><td>${b.PALS || "<span class='of'>–</span>"}</td>
+        <td>${b.Other || "<span class='of'>–</span>"}</td><td><b>${sub.length}</b></td><td>${fmt(sub.reduce((a,s)=>a+(s.posts||0),0))}</td></tr>`;
     });
     const B = splitBuilt(arr);
-    h += `<tr class="total"><td>${state.reach ? "Total" : "All reaches"}</td><td>${B.BDA}<span class="of"> / ${T.bD}</span></td><td>${B.PALS}<span class="of"> / ${T.pD}</span></td><td>${B.Other}</td><td>${arr.length}</td><td>${fmt(posts)}</td></tr>`;
+    h += `<tr class="total"><td>${state.reach ? "Total" : "All reaches"}</td><td>${B.BDA}</td><td>${B.PALS}</td><td>${B.Other}</td><td>${arr.length}</td><td>${fmt(posts)}</td></tr>`;
     tb.innerHTML = h;
     tb.querySelectorAll("tr[data-reach]").forEach(tr => tr.addEventListener("click", () => { setView("map"); setReach(tr.dataset.reach, true); }));
 
     $("#foot").innerHTML = `<b>Data</b> · Live from ArcGIS Online: <i>Bridge_Creek_As-Built_Structures View</i> and <i>Bridge Design Reach Polygons View</i> (query-only public views)${D.lastEdit ? "; last edited " + fmtDate(D.lastEdit) : ""}; loaded ${new Date(D.loadedAt).toLocaleString("en-US")}.
-      Field days and hitches come from the crew schedule. Design estimates are planning targets; field-fitting is expected to shift counts.
+      Field days and hitches come from the crew schedule.
       Meyers Canyon is shown as deferred per the 2026 team decision. Fire perimeter: Crosswhite Fire (As Built Report GIS data). Prepared by Trout Unlimited.`;
   }
 
@@ -836,7 +822,6 @@ const CFG = {
         <dt>Build date</dt><dd>${s.date ? fmtDate(s.date) : "—"}</dd>
         <dt>Posts</dt><dd>${s.posts != null ? s.posts : "—"}</dd>
         <dt>Reinforced</dt><dd>${esc(s.reinforced || "—")}</dd>
-        ${srcNote ? `<dt>Reach note</dt><dd style="font-weight:400">${esc(srcNote)}</dd>` : ""}
       </dl>
       ${s.notes ? `<p class="mnote">“${esc(s.notes)}”</p>` : ""}
       ${s.photos.length > 1 ? `<div class="mthumbs">${s.photos.map((p,k) => `<button data-k="${k}" class="${k === M.k ? "on" : ""}"><img src="${thumb(p.url,200)}" alt=""></button>`).join("")}</div>` : ""}
