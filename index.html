@@ -8,541 +8,894 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
   :root{
-    --navy:#1C3C5C; --navy-2:#2A5989; --forest:#6D8873; --deep:#2D5940;
-    --sky:#3C7FC3; --accent:#3C7856; --rust:#994C1D; --ochre:#D29A3E;
+    --navy:#2D5940; --navy-2:#3C7856; --brown:#7A4A2A; --forest:#6D8873; --deep:#2D5940;
+    --sky:#3C7FC3; --accent:#3C7856; --rust:#994C1D; --ochre:#D29A3E; --fire:#E4572E;
     --char:#171717; --ink:#22303d; --muted:#5f6e7a; --line:#dfe4e8;
-    --paper:#f6f4ef; --card:#ffffff;
+    --paper:#f6f4ef; --card:#ffffff; --tint:#eef2f0;
     --hd:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
     --bd:"Source Sans 3","Segoe UI",Arial,sans-serif;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;font-family:var(--bd);color:var(--ink);background:var(--paper)}
-  .app{display:grid;grid-template-rows:auto auto 1fr;height:100vh}
+  button,select{font-family:inherit}
+  .app{display:grid;grid-template-rows:auto auto auto 1fr;height:100vh}
 
-  /* Header */
-  header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:18px;padding:12px 22px;
-    border-bottom:4px solid var(--forest)}
-  .mark{display:flex;flex-direction:column;line-height:1;padding-right:18px;border-right:1px solid rgba(255,255,255,.25)}
-  .mark b{font-family:var(--hd);font-weight:800;font-size:15px;letter-spacing:.14em}
-  .mark span{font-family:var(--hd);font-weight:500;font-size:11px;letter-spacing:.22em;opacity:.75;margin-top:3px}
+  /* ---------- Header + tabs ---------- */
+  header{background:linear-gradient(180deg,#2D5940 0%,#26503A 100%);color:#fff;padding:10px 22px 0;border-bottom:4px solid var(--rust)}
+  .hrow{display:flex;align-items:center;gap:16px}
+  .tu-logo{height:56px;width:auto;flex:none;display:block}
   header h1{margin:0;font-family:var(--hd);font-weight:800;font-size:28px;letter-spacing:.01em;line-height:1}
-  header .sub{font-size:13.5px;opacity:.82;margin-top:3px;letter-spacing:.02em}
+  header .sub{font-size:13.5px;opacity:.82;margin-top:4px;letter-spacing:.02em}
   header .right{margin-left:auto;text-align:right;font-family:var(--hd);font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.9}
-  header .right em{display:block;font-style:normal;font-weight:800;font-size:22px;letter-spacing:.04em;color:#cfe0cf}
+  header .right em{display:block;font-style:normal;font-weight:800;font-size:22px;letter-spacing:.04em;color:#E8D3B0}
+  nav.tabs{display:flex;gap:6px;margin-top:10px}
+  nav.tabs button{background:transparent;border:0;color:#dbe6ee;font-family:var(--hd);font-weight:700;font-size:17px;letter-spacing:.04em;
+    padding:9px 18px 10px;border-radius:8px 8px 0 0;cursor:pointer}
+  nav.tabs button:hover{background:rgba(255,255,255,.08);color:#fff}
+  nav.tabs button.on{background:var(--paper);color:var(--navy)}
+  nav.tabs .n{font-family:var(--bd);font-weight:700;font-size:12px;background:rgba(255,255,255,.16);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+  nav.tabs button.on .n{background:var(--tint);color:var(--navy)}
 
-  .notice{background:#f3e7dc;color:#5a2c10;border-bottom:1px solid #e3cdb9;padding:7px 22px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+  .notice{background:#f3e7dc;color:#5a2c10;border-bottom:1px solid #e3cdb9;padding:6px 22px;font-size:13px;display:flex;gap:10px;align-items:center}
   .notice svg{flex:none}
-  .notice strong{font-weight:700}
 
-  main{display:grid;grid-template-columns:430px 1fr;min-height:0}
+  /* ---------- Filter bar ---------- */
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 22px;background:#fff;border-bottom:1px solid var(--line)}
+  .filters label{font-family:var(--hd);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:-4px}
+  .filters select{appearance:none;-webkit-appearance:none;border:1.5px solid #bcd0c2;background:#f1f5f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232D5940' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;
+    border-radius:999px;padding:7px 36px 7px 14px;font-size:14.5px;font-weight:700;color:var(--navy);cursor:pointer;min-width:190px}
+  .filters select:focus{outline:2px solid var(--sky);outline-offset:1px}
+  .filters .clear{border:0;background:none;color:var(--navy-2);font-weight:700;font-size:13.5px;cursor:pointer;padding:6px 8px;display:none}
+  .filters .clear.show{display:inline}
+  .filters .live{margin-left:auto;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .filters .live i{width:8px;height:8px;border-radius:50%;background:#3C7856;box-shadow:0 0 0 3px rgba(60,120,86,.18)}
+  .filters .live.err i{background:var(--rust);box-shadow:0 0 0 3px rgba(153,76,29,.18)}
+
+  /* ---------- Views ---------- */
+  .view{display:none;min-height:0}
+  .view.on{display:grid}
+  #view-map{grid-template-columns:400px 1fr}
+  #view-photos,#view-stats{overflow-y:auto;display:none}
+  #view-photos.on,#view-stats.on{display:block}
+  .page{max-width:1240px;margin:0 auto;padding:20px 22px 40px}
+  .page h2{font-family:var(--hd);font-weight:800;font-size:28px;color:var(--navy);margin:0 0 2px;letter-spacing:.01em}
+  .page .meta{color:var(--muted);font-size:14px;margin:0 0 16px}
+
+  /* ---------- Sidebar ---------- */
   aside{overflow-y:auto;background:var(--paper);border-right:1px solid var(--line);padding:16px 16px 28px}
   #map{height:100%;width:100%;background:#2b3a2f}
-
-  /* Cards */
-  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 14px 12px;margin-bottom:14px}
-  .card h2{font-family:var(--hd);font-weight:700;font-size:18px;letter-spacing:.04em;text-transform:uppercase;color:var(--navy);margin:0 0 2px}
-  .card .hint{font-size:12.5px;color:var(--muted);margin:0 0 10px}
-  .lede{font-size:14.5px;line-height:1.45;margin:0 0 14px;color:var(--ink)}
+  .lede{font-size:14.5px;line-height:1.45;margin:0 0 14px}
   .lede b{color:var(--navy)}
+  .grouphd{font-family:var(--hd);font-weight:700;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:16px 2px 6px;display:flex;align-items:center;gap:7px}
+  .grouphd .sq{width:10px;height:10px;border-radius:2px}
+  .rcard{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-left:5px solid var(--c);
+    border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer;transition:box-shadow .15s,transform .15s}
+  .rcard:hover{box-shadow:0 2px 8px rgba(28,60,92,.14);transform:translateX(2px)}
+  .rcard .nm{font-weight:700;font-size:14.5px;color:var(--char)}
+  .rcard .ct{font-family:var(--hd);font-weight:800;font-size:20px;color:var(--navy);text-align:right;line-height:1}
+  .rcard .sm{font-size:12px;color:var(--muted)}
+  .rcard .ct small{display:block;font-family:var(--bd);font-weight:600;font-size:11px;color:var(--muted)}
+  .mix{grid-column:1 / 3;display:flex;height:5px;border-radius:3px;overflow:hidden;background:#edf0f2;margin-top:4px}
+  .mix i{display:block;height:100%}
 
-  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-  .kpi{background:var(--navy);color:#fff;border-radius:10px;padding:10px 12px 9px;position:relative;overflow:hidden}
-  .kpi:nth-child(2){background:var(--deep)}
-  .kpi:nth-child(3){background:var(--forest)}
-  .kpi:nth-child(4){background:var(--navy-2)}
-  .kpi .v{font-family:var(--hd);font-weight:800;font-size:34px;line-height:1}
-  .kpi .l{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.88;margin-top:4px}
-  .kpi .f{font-size:11.5px;opacity:.75;margin-top:2px}
+  .back{border:0;background:none;color:var(--navy-2);font-weight:700;font-size:13.5px;cursor:pointer;padding:0;margin:0 0 10px}
+  .rhead h3{margin:0;font-family:var(--hd);font-weight:800;font-size:26px;color:var(--navy);line-height:1.05}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;border-radius:4px;padding:2px 7px}
+  .rhead .tag{margin:6px 0 12px}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .metric{background:#fff;border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:8px;padding:8px 9px 7px}
+  .metric .v{font-family:var(--hd);font-weight:800;font-size:22px;color:var(--navy);line-height:1}
+  .metric .l{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.2}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 13px;margin-bottom:12px}
+  .card h4{margin:0 0 8px;font-family:var(--hd);font-weight:700;font-size:15px;letter-spacing:.05em;text-transform:uppercase;color:var(--navy)}
+  .card p{margin:0 0 8px;font-size:13.5px;line-height:1.45}
+  .card p:last-child{margin-bottom:0}
+  .status{border-left:4px solid var(--rust);background:#fbf5ef}
+  .bvd{display:grid;grid-template-columns:52px 1fr 58px;gap:6px 8px;align-items:center;font-size:13px}
+  .bvd .bar{height:10px;background:#edf0f2;border-radius:5px;overflow:hidden;position:relative}
+  .bvd .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+  .bvd .n{text-align:right;font-weight:700;white-space:nowrap}
+  .bvd .n span{color:var(--muted);font-weight:400}
+  .typelist{list-style:none;margin:0;padding:0;font-size:13.5px}
+  .typelist li{display:flex;align-items:center;gap:8px;padding:3px 0}
+  .typelist li b{margin-left:auto;font-family:var(--hd);font-size:17px;color:var(--navy)}
+  .dot{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .strip button{border:0;padding:0;aspect-ratio:3/4;border-radius:6px;overflow:hidden;cursor:pointer;background:#dfe4e2}
+  .strip img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+  .strip button:hover img{transform:scale(1.06)}
+  .linkbtn{border:0;background:none;color:var(--navy-2);font-weight:700;font-size:13.5px;cursor:pointer;padding:8px 0 0}
+  .muted{color:var(--muted)}
 
-  /* Structure type list */
-  .types{list-style:none;margin:0;padding:0}
-  .types li{display:grid;grid-template-columns:16px 1fr auto;gap:4px 10px;align-items:center;padding:8px 8px;border-radius:8px;cursor:pointer;user-select:none;transition:background .15s,opacity .15s}
-  .types li:hover{background:#f1f4f2}
-  .types li.off{opacity:.38}
-  .types li.focus{background:#e9f0ea}
-  .sw{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
-  .tname{font-weight:700;font-size:14.5px}
-  .tcount{font-family:var(--hd);font-weight:700;font-size:20px;color:var(--navy)}
-  .tbar{grid-column:2 / 4;height:6px;background:#edf0f2;border-radius:4px;overflow:hidden}
-  .tbar i{display:block;height:100%;border-radius:4px}
-  .tdesc{grid-column:2 / 4;font-size:12.5px;color:var(--muted);line-height:1.35;display:none}
-  .types li.focus .tdesc{display:block}
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer}
-  .chip:hover{border-color:var(--forest)}
-  .chip.on{background:var(--rust);border-color:var(--rust);color:#fff}
-  .chip.reset{color:var(--navy-2)}
+  /* ---------- Photos ---------- */
+  .ptools{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .ptools select{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;background:#fff}
+  .ptools .hint{font-size:13px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .ph{position:relative;border:0;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:3/4;background:#dfe4e2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+  .ph:hover img{transform:scale(1.04)}
+  .ph .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 10px 9px;background:linear-gradient(transparent,rgba(10,20,30,.82));color:#fff;text-align:left}
+  .ph .cap b{display:block;font-size:14px}
+  .ph .cap span{font-size:12px;opacity:.9}
+  .ph .chip{position:absolute;top:8px;left:8px;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:4px;color:#fff}
+  .empty{padding:40px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:10px}
 
-  /* Timeline */
-  #timeline{width:100%;height:86px;display:block}
-  #timeline rect.bar{fill:var(--forest);cursor:pointer;transition:fill .15s}
-  #timeline rect.bar:hover{fill:var(--accent)}
-  #timeline rect.bar.sel{fill:var(--rust)}
-  #timeline text{font-family:var(--bd);font-size:10px;fill:var(--muted)}
-  #tlnote{font-size:12px;color:var(--muted);min-height:16px}
-
-  /* Reach table */
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th{font-family:var(--hd);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--navy);padding:6px 6px;text-align:right}
-  th:first-child{text-align:left;border-radius:6px 0 0 0}
-  th:last-child{border-radius:0 6px 0 0}
-  td{padding:6px 6px;border-bottom:1px solid #eef1f3;text-align:right;white-space:nowrap}
-  td:first-child{text-align:left;white-space:normal}
-  tbody tr{cursor:pointer}
-  tbody tr:hover td{background:#f1f4f2}
-  tr.group td{background:#f7f8f6;font-family:var(--hd);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:12px;color:var(--muted);cursor:default;text-align:left}
-  tr.total td{font-weight:700;border-top:2px solid var(--navy);cursor:default}
-  .rdot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:1px}
-  .of{color:var(--muted);font-size:11.5px}
+  /* ---------- Stats ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:#fff;border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:10px;padding:12px 14px}
+  .kpi:nth-child(2){border-top-color:var(--rust)} .kpi:nth-child(3){border-top-color:var(--forest)}
+  .kpi:nth-child(4){border-top-color:var(--brown)} .kpi:nth-child(5){border-top-color:var(--navy-2)} .kpi:nth-child(6){border-top-color:var(--ochre)}
+  .kpi .v{font-family:var(--hd);font-weight:800;font-size:36px;color:var(--navy);line-height:1}
+  .kpi .l{font-weight:700;font-size:14px;margin-top:4px}
+  .kpi .f{font-size:12px;color:var(--muted);margin-top:2px}
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .chartcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .chartcard.wide{grid-column:1 / 3}
+  .chartcard h3{margin:0 0 2px;font-family:var(--hd);font-weight:700;font-size:18px;color:var(--navy);letter-spacing:.03em}
+  .chartcard .meta{font-size:12.5px;margin:0 0 10px}
+  .cbox{position:relative;height:300px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{font-family:var(--hd);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--navy);padding:7px 8px;text-align:right}
+  th:first-child{text-align:left;border-radius:6px 0 0 0} th:last-child{border-radius:0 6px 0 0}
+  td{padding:6px 8px;border-bottom:1px solid #eef1f3;text-align:right;white-space:nowrap}
+  td:first-child{text-align:left}
+  tbody tr[data-reach]{cursor:pointer}
+  tbody tr[data-reach]:hover td{background:#f1f4f2}
+  tr.group td{background:#f7f8f6;font-family:var(--hd);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:12.5px;color:var(--muted);text-align:left}
+  tr.total td{font-weight:700;border-top:2px solid var(--rust)}
+  .of{color:var(--muted);font-size:12px}
   .zero{color:var(--rust);font-weight:700}
+  .foot{font-size:12px;color:var(--muted);line-height:1.5;margin-top:18px}
 
-  /* Flags */
-  .flag{display:flex;gap:10px;padding:9px 8px;border-radius:8px;cursor:pointer;align-items:flex-start}
-  .flag:hover{background:#f7efe8}
-  .flag.on{background:#f3e7dc}
-  .flag .n{font-family:var(--hd);font-weight:800;font-size:22px;color:var(--rust);min-width:30px;text-align:center;line-height:1}
-  .flag p{margin:0;font-size:13px;line-height:1.35}
-  .flag p b{display:block;font-size:13.5px;color:var(--char)}
+  /* ---------- Modal ---------- */
+  .modal{position:fixed;inset:0;background:rgba(9,18,27,.78);display:none;align-items:center;justify-content:center;z-index:2000;padding:24px}
+  .modal.on{display:flex}
+  .mbox{background:#fff;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.25fr) 360px;width:min(1100px,100%);max-height:calc(100vh - 48px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .mphoto{position:relative;background:#0f1a22;display:flex;align-items:center;justify-content:center;min-height:420px}
+  .mphoto img{max-width:100%;max-height:calc(100vh - 48px);display:block;object-fit:contain}
+  .mphoto .none{color:#9fb0bd;font-size:15px;text-align:center;padding:40px}
+  .mphoto .none b{display:block;font-family:var(--hd);font-size:22px;color:#dbe6ee;margin-bottom:4px}
+  .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:var(--navy);font-size:24px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .nav:hover{background:#fff}
+  .nav.prev{left:12px} .nav.next{right:12px}
+  .nav[disabled]{opacity:.3;cursor:default}
+  .mdet{padding:18px 20px;overflow-y:auto}
+  .mtop{display:flex;align-items:flex-start;gap:8px}
+  .mtop .pos{font-size:12.5px;color:var(--muted)}
+  .x{margin-left:auto;border:0;background:none;font-size:26px;line-height:1;color:var(--muted);cursor:pointer;padding:0 2px}
+  .x:hover{color:var(--char)}
+  .mdet h3{margin:4px 0 6px;font-family:var(--hd);font-weight:800;font-size:26px;color:var(--navy);line-height:1.05}
+  .mdet dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:12px 0;font-size:14px}
+  .mdet dt{color:var(--muted)}
+  .mdet dd{margin:0;font-weight:600}
+  .mdet dd a{color:var(--navy-2);cursor:pointer;text-decoration:underline}
+  .mnote{background:#f6f4ef;border-left:3px solid var(--rust);border-radius:4px;padding:8px 10px;font-size:13.5px;font-style:italic;margin:0 0 12px}
+  .mthumbs{display:flex;gap:6px;margin:0 0 12px}
+  .mthumbs button{border:2px solid transparent;padding:0;border-radius:6px;overflow:hidden;width:54px;height:72px;cursor:pointer;background:#dfe4e2}
+  .mthumbs button.on{border-color:var(--sky)}
+  .mthumbs img{width:100%;height:100%;object-fit:cover;display:block}
+  .mbtns{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:1.5px solid var(--navy);background:var(--navy);color:#fff;border-radius:8px;padding:8px 13px;font-weight:700;font-size:13.5px;cursor:pointer;text-decoration:none;display:inline-block}
+  .btn.ghost{background:#fff;color:var(--navy)}
+  .btn:hover{filter:brightness(1.1)}
+  .mfile{font-size:12px;color:var(--muted);margin-top:10px}
 
-  .foot{font-size:11.5px;color:var(--muted);line-height:1.45;padding:2px 4px}
-  .foot code{font-size:11px;background:#ebeee9;padding:1px 4px;border-radius:3px}
-
-  /* Leaflet tweaks */
-  .leaflet-popup-content-wrapper{border-radius:10px}
-  .leaflet-popup-content{margin:12px 14px;font-family:var(--bd);font-size:13px;line-height:1.4;min-width:220px}
-  .pp h3{margin:0 0 2px;font-family:var(--hd);font-weight:800;font-size:19px;color:var(--navy);letter-spacing:.02em}
-  .pp .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;border-radius:4px;padding:2px 7px;margin-bottom:8px}
-  .pp dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
-  .pp dt{color:var(--muted)}
-  .pp dd{margin:0;font-weight:600}
-  .pp .note{margin-top:8px;padding:6px 8px;background:#f6f4ef;border-left:3px solid var(--forest);border-radius:4px;font-style:italic}
-  .pp .narr{margin-top:8px;font-size:12.5px;color:#34424e;max-height:130px;overflow:auto}
-  .pp .warn{color:var(--rust);font-weight:700}
-  .legend{background:rgba(255,255,255,.95);border-radius:10px;padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:12.5px;line-height:1.5;min-width:190px}
-  .legend h4{margin:0 0 4px;font-family:var(--hd);font-weight:700;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--navy)}
+  /* ---------- Leaflet ---------- */
+  .leaflet-popup-content{font-family:var(--bd);font-size:13px}
+  .legend{background:rgba(255,255,255,.95);border-radius:10px;padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:12.5px;line-height:1.55;min-width:200px}
+  .legend h4{margin:0 0 3px;font-family:var(--hd);font-weight:700;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--navy)}
   .legend h4+div{margin-bottom:8px}
   .legend .row{display:flex;align-items:center;gap:8px}
-  .legend .poly{width:18px;height:12px;border-radius:2px;border:2px solid}
+  .legend .poly{width:18px;height:12px;border-radius:2px;border:2px solid;flex:none}
+  .legend .toggle{border:0;background:none;font-family:var(--hd);font-weight:700;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--navy);cursor:pointer;padding:0}
+  .legend.min .body{display:none}
   .reach-name{background:none;border:none}
-  .reach-name span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;
-    font-family:var(--hd);font-weight:700;font-size:11.5px;letter-spacing:.03em;line-height:1;color:#fff;
+  .reach-name span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--hd);font-weight:700;font-size:11.5px;letter-spacing:.03em;line-height:1;color:#fff;
     background:rgba(11,22,32,.66);border-radius:3px;padding:2px 5px;pointer-events:none}
+  .reach-name.sel span{background:var(--sky)}
   .labels-off .reach-name{display:none}
   .leaflet-tooltip.st-tip{font-family:var(--bd);font-size:12px;font-weight:600}
 
+  .loading{position:fixed;inset:0;background:rgba(246,244,239,.92);z-index:3000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:15px;color:var(--navy)}
+  .loading .spin{width:38px;height:38px;border:4px solid #d4e2d6;border-top-color:var(--navy);border-radius:50%;animation:sp 0.9s linear infinite}
+  .loading.err .spin{display:none}
+  .loading.err{color:var(--rust)}
+  .loading.hide{display:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
   @media (max-width: 900px){
-    .app{height:auto}
-    main{grid-template-columns:1fr}
-    #map{height:62vh}
+    .app{height:auto;min-height:100vh}
+    #view-map{grid-template-columns:1fr}
+    #map{height:60vh}
     aside{border-right:none;order:2}
-    header{flex-wrap:wrap}
-    header .right{margin-left:0;text-align:left}
+    .tu-logo{height:44px}
+    header h1{font-size:22px}
+    header .right{display:none}
+    nav.tabs button{font-size:15px;padding:8px 11px 9px}
+    .filters label{display:none}
+    .filters select{min-width:0;flex:1 1 40%;padding-right:30px;font-size:14px}
+    .filters .live{margin-left:0;width:100%}
+    .charts{grid-template-columns:1fr} .chartcard.wide{grid-column:auto}
+    .mbox{grid-template-columns:1fr;overflow-y:auto}
+    .mphoto{min-height:300px}
+    .mphoto img{max-height:60vh}
+    .modal{padding:10px}
   }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="mark"><b>TROUT</b><span>UNLIMITED</span></div>
-    <div>
-      <h1>Bridge LTPBR Treatment Review</h1>
-      <div class="sub">Bridge Creek · John Day Basin, Oregon · BLM Prineville District</div>
+    <div class="hrow">
+      <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="tu-logo" role="img" aria-label="Trout Unlimited" viewBox="59.05 55.88 441.40 541.32">
+<path fill-rule="nonzero" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 144.679688 428.371094 L 118.34375 428.371094 L 118.34375 482.753906 L 96.726562 482.753906 L 96.726562 428.371094 L 70.390625 428.371094 L 70.390625 410.902344 L 144.679688 410.902344 Z M 144.679688 428.371094 "/>
+<path fill-rule="nonzero" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 197.664062 433.609375 C 197.664062 430.289062 196.574219 427.976562 194.398438 426.660156 C 192.21875 425.347656 188.675781 424.691406 183.769531 424.691406 L 179.207031 424.691406 L 179.207031 442.007812 L 183.875 442.007812 C 189.164062 442.007812 192.78125 441.429688 194.734375 440.269531 C 196.6875 439.113281 197.664062 436.890625 197.664062 433.609375 M 227.109375 482.753906 L 203.832031 482.753906 L 198.183594 470 C 196.109375 465.335938 194.242188 461.921875 192.585938 459.761719 C 190.925781 457.601562 189.308594 456.21875 187.738281 455.613281 C 186.164062 455.011719 184.132812 454.707031 181.644531 454.707031 L 179.207031 454.707031 L 179.207031 482.753906 L 157.539062 482.753906 L 157.539062 410.902344 L 194.398438 410.902344 C 200.339844 410.902344 205.214844 412.113281 209.015625 414.53125 C 212.816406 416.949219 215.558594 419.886719 217.234375 423.34375 C 218.910156 426.800781 219.75 430.082031 219.75 433.191406 C 219.75 436.820312 219.050781 439.890625 217.648438 442.394531 C 216.25 444.902344 214.773438 446.722656 213.214844 447.863281 C 211.660156 449.003906 209.917969 450.09375 207.980469 451.128906 C 210.296875 452.476562 212.207031 454.078125 213.710938 455.925781 C 215.210938 457.773438 217.261719 461.515625 219.851562 467.148438 Z M 227.109375 482.753906 "/>
+<path fill-rule="nonzero" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 291.96875 446.777344 C 291.96875 444.082031 291.570312 441.617188 290.777344 439.386719 C 289.980469 437.160156 288.78125 435.226562 287.171875 433.582031 C 285.566406 431.941406 283.605469 430.660156 281.289062 429.746094 C 278.972656 428.832031 276.292969 428.371094 273.253906 428.371094 C 267.445312 428.371094 262.886719 430.066406 259.566406 433.453125 C 256.25 436.839844 254.589844 441.28125 254.589844 446.777344 C 254.589844 452.269531 256.257812 456.722656 259.59375 460.125 C 262.929688 463.527344 267.480469 465.230469 273.253906 465.230469 C 277.226562 465.230469 280.613281 464.445312 283.414062 462.871094 C 286.214844 461.300781 288.339844 459.121094 289.789062 456.339844 C 291.242188 453.558594 291.96875 450.371094 291.96875 446.777344 M 314.050781 446.777344 C 314.050781 453.480469 312.503906 459.652344 309.414062 465.28125 C 306.320312 470.917969 301.714844 475.390625 295.597656 478.710938 C 289.480469 482.027344 282.03125 483.6875 273.253906 483.6875 C 264.371094 483.6875 256.855469 481.957031 250.703125 478.503906 C 244.550781 475.046875 239.980469 470.503906 236.992188 464.867188 C 234 459.234375 232.507812 453.203125 232.507812 446.777344 C 232.507812 440.3125 233.992188 434.273438 236.964844 428.65625 C 239.9375 423.039062 244.507812 418.515625 250.675781 415.074219 C 256.847656 411.636719 264.371094 409.917969 273.253906 409.917969 C 279.886719 409.917969 285.808594 410.902344 291.007812 412.871094 C 296.210938 414.839844 300.484375 417.511719 303.839844 420.878906 C 307.191406 424.25 309.730469 428.171875 311.460938 432.648438 C 313.1875 437.125 314.050781 441.835938 314.050781 446.777344 "/>
+<path fill-rule="nonzero" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 402.601562 450.558594 C 402.601562 456.710938 401.453125 461.957031 399.152344 466.292969 C 396.855469 470.632812 393.8125 474.0625 390.027344 476.585938 C 386.246094 479.109375 382.167969 480.921875 377.796875 482.027344 C 373.421875 483.132812 369.058594 483.6875 364.707031 483.6875 C 358.621094 483.6875 352.703125 482.648438 346.949219 480.574219 C 341.195312 478.5 336.382812 474.976562 332.511719 470 C 328.640625 465.023438 326.707031 458.542969 326.707031 450.558594 L 326.707031 410.902344 L 348.324219 410.902344 L 348.324219 444.960938 C 348.324219 449.695312 349.003906 453.609375 350.371094 456.703125 C 351.734375 459.796875 353.636719 462.0625 356.074219 463.496094 C 358.511719 464.929688 361.386719 465.644531 364.707031 465.644531 C 367.882812 465.644531 370.703125 464.9375 373.15625 463.519531 C 375.609375 462.105469 377.519531 459.859375 378.882812 456.78125 C 380.246094 453.707031 380.933594 449.800781 380.933594 445.066406 L 380.933594 410.902344 L 402.601562 410.902344 Z M 402.601562 450.558594 "/>
+<path fill-rule="nonzero" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 488.714844 428.371094 L 462.378906 428.371094 L 462.378906 482.753906 L 440.761719 482.753906 L 440.761719 428.371094 L 414.425781 428.371094 L 414.425781 410.902344 L 488.714844 410.902344 Z M 488.714844 428.371094 "/>
+<path fill-rule="nonzero" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 497.609375 358.742188 C 497.566406 358.804688 497.515625 358.863281 497.472656 358.921875 C 497.707031 358.761719 497.742188 358.691406 497.609375 358.742188 M 408.019531 367.882812 C 375.140625 366.679688 338.378906 364.609375 302.363281 362.714844 C 300.339844 353.488281 296.5625 345.914062 294.066406 335.847656 C 290.933594 323.21875 294.6875 313.71875 295.808594 304.421875 C 296.976562 294.726562 303.644531 277.269531 293.042969 272.558594 C 276.53125 265.214844 251.042969 293.179688 239.070312 298.375 C 226.597656 303.78125 217.054688 300.503906 216.933594 288.488281 C 216.933594 288.421875 215.378906 290.859375 214.660156 293.105469 C 212.886719 298.15625 212.75 303.089844 218.109375 306.652344 C 234.738281 317.710938 257.625 289.507812 278.605469 283.148438 C 280.617188 282.539062 283.625 282.859375 284.996094 283.75 C 285.0625 283.816406 285.128906 283.882812 285.195312 283.949219 C 285.363281 284.113281 285.53125 284.28125 285.695312 284.449219 C 285.960938 284.949219 286.226562 285.445312 286.496094 285.945312 C 288.515625 290.953125 284.714844 316.78125 283.851562 325.046875 C 282.800781 335.078125 287.761719 349.449219 289.789062 357.949219 C 290.335938 360.238281 293.636719 375.242188 290.796875 378.742188 C 287.824219 382.398438 263.257812 367.726562 262.027344 367.035156 C 241.164062 355.308594 210.523438 333.292969 201.003906 309.023438 C 199.019531 313.730469 198.519531 317.0625 190.183594 321.734375 C 188.722656 311.394531 187.742188 300.335938 187.441406 290.8125 C 187.058594 276.320312 187.164062 269.859375 187.453125 264.175781 C 188.183594 249.746094 189.25 239.324219 190.136719 233.09375 C 192.882812 213.871094 195.421875 202.820312 202.003906 188.457031 C 196 189.546875 181.355469 191.527344 181.355469 191.527344 C 181.355469 191.527344 189.246094 171.101562 195.617188 150.738281 C 197.113281 145.945312 199.765625 138.347656 201.410156 136.527344 C 209.601562 132.621094 216.070312 130.980469 229.175781 129.53125 C 239.769531 128.820312 242.421875 128.925781 246.449219 129.09375 C 254.136719 123.5 261.246094 118.632812 269.519531 113.179688 C 283.808594 103.207031 294.355469 97.015625 316.65625 88.511719 C 338.378906 81.125 359.417969 74.140625 379.488281 67.949219 C 379.804688 67.921875 380.691406 67.363281 381.621094 67.984375 C 381.738281 68.0625 381.972656 68.335938 382.070312 68.4375 C 382.257812 68.824219 382.257812 69.53125 382.09375 70.351562 C 381.347656 74.160156 378.953125 80.296875 377.941406 84.410156 C 375.785156 93.199219 374.53125 105.042969 376.238281 113.109375 C 382.566406 106.9375 404.566406 85.375 407.066406 84.382812 C 408.511719 83.808594 409.277344 84.734375 409.695312 85.304688 C 412.398438 88.371094 402.1875 102.8125 398.753906 107.765625 C 397.828125 109.113281 394.449219 114.089844 393.507812 115.425781 C 391.707031 117.9375 388.371094 122.078125 386.347656 124.671875 C 384.597656 126.910156 376.558594 138.890625 360.523438 137.785156 C 348.355469 136.945312 341.171875 134.777344 330.148438 122.046875 C 334.902344 138.617188 350.332031 145.570312 369.773438 144.550781 C 362.574219 157.140625 356.84375 162.871094 355.570312 191.101562 C 345.292969 187.21875 340.957031 184.136719 335.871094 172.382812 C 322.457031 190.675781 316.28125 197.960938 301 211.121094 C 296.648438 214.867188 274.578125 233.3125 272.789062 234.402344 C 274.457031 238.4375 274.546875 243.417969 273.886719 247.050781 C 273.402344 252.1875 267.890625 257.777344 265.691406 259.792969 C 265.660156 259.792969 264.875 257.394531 264.269531 255.246094 C 262.347656 248.460938 261.976562 247.234375 260.769531 242.75 C 252.753906 250.328125 247.277344 254.699219 240.359375 263.476562 C 234.65625 270.699219 231.246094 276.335938 226.519531 285.695312 C 225.671875 287.375 222.089844 293.765625 224.976562 295.53125 C 226.886719 296.699219 228.363281 295.453125 229.171875 294.035156 C 237.132812 280.097656 242.292969 272.519531 251.09375 262.625 C 251.09375 262.625 256.792969 257.480469 256.78125 257.433594 C 258.691406 263.0625 259.8125 265.328125 261.859375 272.636719 C 266.761719 267.878906 275.867188 260.996094 279 254.25 C 281.078125 249.386719 281.925781 242.5 281.46875 238.8125 C 295.316406 228.320312 315.429688 212.578125 330.296875 196.980469 L 336.5625 189.839844 C 342.632812 196.453125 355.03125 200.695312 364.269531 202.988281 C 362.53125 181.285156 364.324219 171.695312 369.789062 160.535156 C 379.976562 139.734375 411.515625 105.664062 416.246094 88.109375 C 418.578125 79.449219 414.828125 72.867188 407.5 74.785156 C 403.152344 75.921875 403.085938 80.113281 401.339844 81.722656 C 395.292969 87.28125 389.375 92.914062 383.449219 98.605469 C 382.78125 94.210938 386.453125 79.625 390.058594 71.851562 C 390.53125 70.839844 393.589844 69.625 394.976562 65.6875 C 396.007812 62.761719 393.410156 57.453125 387.777344 58.0625 L 386.8125 58.257812 C 382.851562 59.039062 382.203125 59.410156 378.171875 60.5 C 371.984375 62.328125 357.535156 67.386719 351.34375 69.214844 C 328.574219 75.964844 310.179688 80.503906 291.589844 88.8125 C 275.527344 95.992188 268.226562 100.910156 256.902344 108.316406 C 251.742188 111.671875 247.542969 114.335938 241.828125 117.664062 C 236.40625 118.210938 230.558594 118.667969 222.964844 119.742188 C 213.121094 121.246094 200.117188 125.097656 194.824219 129.261719 C 193.046875 130.660156 187.445312 149.511719 184.246094 160.03125 C 180.09375 173.695312 170.839844 199.207031 170.5625 199.738281 C 172.503906 199.519531 175.707031 199.179688 179.785156 198.722656 C 181.765625 198.460938 185.875 198.078125 185.875 198.078125 C 185.875 198.078125 181.59375 218.027344 180.835938 224.429688 C 179 239.980469 177.785156 253.734375 177.980469 270.003906 C 178.117188 281.832031 178.171875 288.792969 180.160156 305.917969 C 181.066406 313.726562 182.167969 322.011719 185.347656 335.820312 C 189.851562 332.320312 194.769531 329.652344 198.101562 326.402344 C 201.03125 330.0625 202.9375 332.152344 206.1875 335.738281 C 213.640625 343.949219 219.539062 349.414062 227.472656 355.851562 C 229.003906 357.089844 230.535156 358.28125 232.070312 359.453125 C 219.667969 359.003906 207.800781 358.679688 196.742188 358.542969 C 122.90625 357.609375 69.492188 363.410156 61.136719 374.453125 C 61.132812 374.992188 68.414062 363.8125 166.652344 363.386719 C 192.851562 363.273438 217.300781 364.265625 240.679688 365.679688 C 252.691406 373.929688 264.417969 380.324219 274.210938 385.808594 C 283.714844 391.128906 291.261719 395.195312 300.667969 401.117188 C 301.035156 397.421875 302.507812 390.414062 302.875 386.71875 C 303.835938 380.339844 303.945312 374.96875 303.515625 370.175781 C 328.757812 372.042969 353.394531 373.648438 378.425781 373.964844 C 449.089844 374.859375 490.125 368.625 497.472656 358.921875 C 495.257812 360.449219 475.144531 370.335938 408.019531 367.882812 M 204.457031 257.21875 C 206.503906 248.359375 208.195312 242.320312 211.964844 231.148438 C 220.480469 210.410156 228.074219 195.550781 243.511719 174.851562 C 251.507812 164.128906 263.261719 150.660156 275.121094 139.011719 C 284.753906 129.546875 293.769531 121.339844 305 112.207031 C 306.765625 110.777344 310.171875 107.761719 311.933594 106.332031 C 298.59375 113.796875 290.460938 118.902344 272.828125 132.28125 C 243.136719 154.8125 208.921875 203.390625 204.875 251.71875 C 204.910156 251.753906 204.421875 257.1875 204.457031 257.21875 M 357.738281 94.53125 C 365.085938 93.128906 364.578125 82.644531 355.894531 83.277344 C 347.679688 85.800781 350.117188 95.988281 357.738281 94.53125 M 475.671875 519.617188 C 475.671875 515.964844 474.976562 513.117188 473.582031 511.074219 C 472.1875 509.03125 470.511719 507.664062 468.558594 506.972656 C 466.597656 506.28125 464.605469 505.9375 462.574219 505.9375 L 456.804688 505.9375 L 456.804688 532.554688 L 462.574219 532.554688 C 466.121094 532.554688 469.1875 531.710938 471.78125 530.023438 C 474.375 528.339844 475.671875 524.871094 475.671875 519.617188 M 489.453125 520.199219 C 489.453125 524.804688 488.613281 528.503906 486.9375 531.289062 C 485.265625 534.078125 483.292969 536.335938 481.023438 538.066406 C 477.800781 540.59375 473.292969 541.859375 467.503906 541.859375 L 443.25 541.859375 L 443.25 496.921875 L 461.925781 496.921875 C 464.734375 496.921875 467.140625 497.070312 469.140625 497.359375 C 471.136719 497.652344 472.9375 498.0625 474.539062 498.59375 C 476.136719 499.121094 477.5 499.71875 478.625 500.375 C 479.746094 501.035156 480.75 501.742188 481.640625 502.5 C 483.171875 503.753906 484.519531 505.234375 485.675781 506.941406 C 486.828125 508.648438 487.75 510.625 488.429688 512.875 C 489.109375 515.121094 489.453125 517.566406 489.453125 520.199219 M 433.511719 541.859375 L 399.628906 541.859375 L 399.628906 496.921875 L 432.960938 496.921875 L 432.960938 505.9375 L 413.183594 505.9375 L 413.183594 514.171875 L 432.050781 514.171875 L 432.050781 523.21875 L 413.183594 523.21875 L 413.183594 532.8125 L 433.511719 532.8125 Z M 391.121094 507.847656 L 374.652344 507.847656 L 374.652344 541.859375 L 361.132812 541.859375 L 361.132812 507.847656 L 344.664062 507.847656 L 344.664062 496.925781 L 391.121094 496.925781 Z M 336.023438 541.859375 L 322.472656 541.859375 L 322.472656 496.921875 L 336.023438 496.921875 Z M 310.460938 541.859375 L 296.910156 541.859375 L 296.910156 515.824219 L 284.6875 530.902344 L 283.617188 530.902344 L 271.363281 515.824219 L 271.363281 541.859375 L 258.199219 541.859375 L 258.199219 496.921875 L 270.488281 496.921875 L 284.300781 513.78125 L 298.175781 496.921875 L 310.460938 496.921875 Z M 246.1875 541.859375 L 232.636719 541.859375 L 232.636719 496.921875 L 246.1875 496.921875 Z M 224.03125 541.859375 L 189.890625 541.859375 L 189.890625 496.921875 L 203.441406 496.921875 L 203.441406 531.09375 L 224.03125 531.09375 Z M 177.945312 541.859375 L 165.882812 541.859375 L 142.574219 516.828125 L 142.574219 541.859375 L 129.152344 541.859375 L 129.152344 496.921875 L 141.179688 496.921875 L 164.425781 521.824219 L 164.425781 496.921875 L 177.945312 496.921875 Z M 117.917969 496.921875 L 104.367188 496.921875 L 104.367188 518.289062 C 104.367188 521.25 103.941406 523.691406 103.085938 525.617188 C 102.234375 527.539062 101.039062 528.945312 99.503906 529.832031 C 97.96875 530.71875 96.207031 531.160156 94.21875 531.160156 C 92.144531 531.160156 90.34375 530.710938 88.824219 529.8125 C 87.296875 528.917969 86.109375 527.5 85.257812 525.566406 C 84.402344 523.632812 83.976562 521.1875 83.976562 518.222656 L 83.976562 496.921875 L 70.457031 496.921875 L 70.457031 521.726562 C 70.457031 526.71875 71.667969 530.769531 74.085938 533.882812 C 76.507812 536.996094 79.515625 539.199219 83.117188 540.496094 C 86.714844 541.792969 90.417969 542.441406 94.21875 542.441406 C 96.945312 542.441406 99.671875 542.097656 102.40625 541.40625 C 105.140625 540.710938 107.691406 539.578125 110.058594 538 C 112.425781 536.421875 114.324219 534.277344 115.761719 531.566406 C 117.199219 528.851562 117.917969 525.574219 117.917969 521.726562 Z M 497.609375 578.503906 C 490.640625 588.308594 449.527344 594.621094 378.425781 593.726562 C 310.789062 592.871094 247.640625 582.796875 166.652344 583.148438 C 68.414062 583.570312 61.128906 594.753906 61.136719 594.214844 C 69.492188 583.167969 122.90625 577.367188 196.742188 578.300781 C 257.03125 579.0625 340.796875 585.1875 408.019531 587.640625 C 482.242188 590.351562 498.984375 577.980469 497.609375 578.503906 "/>
+</svg>
+      <div>
+        <h1>Bridge LTPBR Treatment Review</h1>
+        <div class="sub">Bridge Creek · John Day Basin, Oregon · BLM Prineville District</div>
+      </div>
+      <div class="right">As-built<em>2026 Season</em></div>
     </div>
-    <div class="right">As-built<em>2026 Season</em></div>
+    <nav class="tabs" role="tablist">
+      <button data-view="map" class="on" role="tab">Map</button>
+      <button data-view="photos" role="tab">As-built photos<span class="n" id="nPhotos">–</span></button>
+      <button data-view="stats" role="tab">Build stats</button>
+    </nav>
   </header>
   <div class="notice" role="note">
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#994C1D"/><rect x="11" y="6" width="2" height="8" fill="#fff"/><rect x="11" y="16" width="2" height="2" fill="#fff"/></svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#994C1D"/><rect x="11" y="6" width="2" height="8" fill="#fff"/><rect x="11" y="16" width="2" height="2" fill="#fff"/></svg>
     <span><strong>For end-of-season review by BLM and Trout Unlimited only.</strong> Field-recorded as-built data; preliminary and subject to QA/QC. Not for public distribution or citation.</span>
   </div>
-  <main>
-    <aside id="side">
-      <p class="lede" id="lede"></p>
-      <div class="kpis" id="kpis"></div>
+  <div class="filters">
+    <label for="fReach">Reach</label>
+    <select id="fReach"><option value="">All reaches</option></select>
+    <label for="fClass">Structure</label>
+    <select id="fClass"><option value="">All structure types</option></select>
+    <button class="clear" id="fClear">Clear filters</button>
+    <span class="live" id="live"><i></i><span>Connecting to ArcGIS Online…</span></span>
+  </div>
 
-      <section class="card">
-        <h2>What we built</h2>
-        <p class="hint">Click a structure type to show or hide it on the map. Click again to read what it does.</p>
-        <ul class="types" id="types"></ul>
-        <div class="chips">
-          <button class="chip" id="maintChip">Maintenance flagged only</button>
-          <button class="chip reset" id="resetChip">Reset all filters</button>
-        </div>
-      </section>
+  <section class="view on" id="view-map">
+    <aside id="side"></aside>
+    <div id="map" aria-label="Map of Bridge Creek reaches, 2026 as-built structures and the Crosswhite Fire perimeter"></div>
+  </section>
 
-      <section class="card">
-        <h2>Build progress</h2>
-        <p class="hint">Structures by the date each record was entered in the field app, which can lag construction. Click a bar to isolate that day.</p>
-        <svg id="timeline" role="img" aria-label="Structures by record entry date"></svg>
-        <div id="tlnote"></div>
-      </section>
-
-      <section class="card">
-        <h2>Built vs. design by reach</h2>
-        <p class="hint">Built count / 2026 design estimate. Click a reach to zoom.</p>
-        <table id="reachTable">
-          <thead><tr><th>Reach</th><th>BDA</th><th>PALS</th><th>Other</th><th>Total</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </section>
-
-      <section class="card">
-        <h2>Review flags</h2>
-        <p class="hint">Items worth resolving before the as-built is finalized. Click to show on the map.</p>
-        <div id="flags"></div>
-      </section>
-
-      <div class="foot">
-        <b>Data</b> · As-built structures: <code>Bridge_Raw_AsBuilt_20261117</code> (field-collected points; construction Sept. 8 – Oct. 27, 2026, across 4 hitches)<span id="exclNote"></span>. Reaches and treatment designations: <code>Bridge Creek Reaches</code> (2026 TU design). Design estimates are planning targets; field-fitting is expected to shift counts. Imagery © Esri and its data providers.<br>
-        Prepared by Trout Unlimited · November 2026
+  <section class="view" id="view-photos">
+    <div class="page">
+      <h2>As-built structure photos</h2>
+      <p class="meta" id="photoMeta"></p>
+      <div class="ptools">
+        <select id="pSort" aria-label="Sort photos">
+          <option value="id">Sort by reach</option>
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+        </select>
+        <span class="hint">Click a photo to open the structure details. Use ← → to step through.</span>
       </div>
-    </aside>
-    <div id="map" aria-label="Map of Bridge Creek reaches and 2026 as-built structures"></div>
-  </main>
+      <div class="grid" id="photoGrid"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-stats">
+    <div class="page">
+      <h2>Build statistics</h2>
+      <p class="meta" id="statsMeta"></p>
+      <div class="kpis" id="kpis"></div>
+      <div class="charts">
+        <div class="chartcard"><h3>Structures by type</h3><p class="meta muted">Colored by structure class.</p><div class="cbox"><canvas id="cType"></canvas></div></div>
+        <div class="chartcard"><h3>Structures by reach</h3><p class="meta muted">Built structures, stacked by class.</p><div class="cbox"><canvas id="cReach"></canvas></div></div>
+        <div class="chartcard wide"><h3>Build records over the season</h3><p class="meta muted" id="tlMeta">Structures by the build date on each record.</p><div class="cbox" style="height:220px"><canvas id="cTime"></canvas></div></div>
+        <div class="chartcard wide"><h3>Built vs. design by reach</h3><p class="meta muted">Built count / 2026 design estimate. Click a reach to see it on the map.</p>
+          <table id="bvdTable"><thead><tr><th>Reach</th><th>BDA</th><th>PALS</th><th>Other</th><th>Total</th><th>Posts</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="foot" id="foot"></div>
+    </div>
+  </section>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="data/bridge_asbuilt_2026.js"></script>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Structure record">
+  <div class="mbox">
+    <div class="mphoto" id="mPhoto"></div>
+    <div class="mdet" id="mDet"></div>
+  </div>
+</div>
+<div class="loading" id="loading"><div class="spin"></div><div id="loadMsg">Loading live data from ArcGIS Online…</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="data/crosswhite_fire_perimeter.js"></script>
 <script>
+/* =====================================================================
+   CONFIG — everything that is "ours" lives here.
+   Data comes live from Nick's public, query-only AGOL VIEW layers, so edits
+   to the hosted layers show up on the next page load. Never point this at
+   the editable parent layers.
+   ===================================================================== */
+const CFG = {
+  // Bridge_Creek_As-Built_Structures View (item 31278a129a8f4a3fa278629d075f0842)
+  structures: "https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/Bridge_Creek_As-Built_Structures_View/FeatureServer/0",
+  // Bridge Design Reach Polygons View (item e899cd8fa6f84dc6aff6581f6a168b58)
+  reaches: "https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/Bridge_Design_Reach_Polygons_View/FeatureServer/0",
+
+  // Crew schedule for the main build (not taken from record dates). Records dated after
+  // `endISO` are reported as follow-up work.
+  season: { start: "Sept. 8", end: "Oct. 27", endISO: "2026-10-27", days: 32, hitches: 4 },
+
+  // Status decisions that post-date the design reach layer. Applied on top of AGOL values;
+  // remove an entry once the reach layer itself carries the change.
+  reachStatus: {
+    "Meyers Canyon": { treatment: "No Treatments",
+      note: "Deferred. The team opted not to take on Meyers Canyon in 2026; the BDA pilot remains a candidate for a later phase." }
+  },
+
+  // Structure classes (struct_cls) — color and plain-language description
+  classes: {
+    "BDA":           { color: "#3C7FC3", label: "Beaver Dam Analog (BDA)",
+      desc: "Post-and-weave dam that ponds water and slows flow, trapping sediment to aggrade the channel and push water back onto the floodplain — mimicking and supporting beaver." },
+    "PALS":          { color: "#994C1D", label: "PALS / wood structure",
+      desc: "Post-assisted log structure. Wood forces flow to split and converge, driving local scour, bar building and bank erosion that recruits sediment and adds habitat complexity." },
+    "Rock Structure":{ color: "#C9D2D8", label: "Rock structure",
+      desc: "Rock placement used for grade control or to protect a structure or headcut where wood alone is insufficient." },
+    "Wood Seeding":  { color: "#F1E3C6", label: "Wood seeding",
+      desc: "Wood added to the channel by felling, grip hoist, brush or rootwads, giving the stream raw material to build its own jams." },
+    "Other":         { color: "#1C3C5C", label: "Other",
+      desc: "Structures that don't fit the standard classes, such as a fence strainer." }
+  },
+  classOrder: ["BDA", "PALS", "Rock Structure", "Wood Seeding", "Other"],
+
+  // Reach treatment symbology (Treatment_Type)
+  treatments: {
+    "Structural Treatments": { color: "#3C7856", line: "#7CF0A4", label: "Structural treatments (2026)", dash: null, fill: .14 },
+    "Field-added":           { color: "#2A5989", line: "#8EC5FF", label: "Field-added reach (no design polygon)", dash: null, fill: 0 },
+    "No Treatments":         { color: "#A9B3BA", line: "#F2F5F7", label: "No treatment in 2026", dash: "4 5", fill: .04 },
+    "Valley Grading":        { color: "#D29A3E", line: "#FFC94A", label: "Valley grading (future phase)", dash: "7 5", fill: .08 }
+  },
+  treatmentOrder: ["Structural Treatments", "Field-added", "No Treatments", "Valley Grading"],
+  // Display names for reach values on the structure records (AGOL value -> name shown on the map).
+  // Easiest long-term fix is to change the value in AGOL; then remove the entry here.
+  reachRename: { "Brummels Run 01": "Extra Implementation" },
+  labelMinZoom: 13
+};
+
 (function(){
-  const D = window.BRIDGE_DATA;
-  const R = D.reaches.features;
-  /* Exclude points recorded outside mapped reaches (gap between Connolly and Pats Cabin) */
-  const S = D.structures.features.filter(f=>f.properties.reach);
-  const EXCLUDED = D.structures.features.length - S.length;
+  /* ---------------- helpers ---------------- */
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const clean = v => (typeof v === "string" ? v.trim() : v) || null;
+  const fmt = n => Number(n).toLocaleString("en-US");
+  const fmtDate = ms => new Date(ms).toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
+  const fmtShort = ms => new Date(ms).toLocaleDateString("en-US", {month:"short", day:"numeric", timeZone:"UTC"});
+  const isoDay = ms => new Date(ms).toISOString().slice(0,10);
+  const clsOf = c => CFG.classes[c] || {color:"#8a96a0", label:c||"Unspecified", desc:""};
+  const trOf = t => CFG.treatments[t] || CFG.treatments["No Treatments"];
+  const thumb = (url, w) => url + (w ? "?w=" + w : "");
+  const natSort = (a,b) => String(a).localeCompare(String(b), undefined, {numeric:true});
 
-  /* Season status updates that post-date the design reach layer */
-  const STATUS = {
-    "Meyers Canyon": {Treatment_Type:"No Treatments",
-      note:"Deferred. The team opted not to take on Meyers Canyon in 2026; the BDA pilot remains a candidate for a later phase."},
-    "Manning Exclosure 02": {
-      note:"Still planned. Crew is completing minor work here this week, keeping space around the groundwater well transect."}
-  };
-  R.forEach(f=>{const u=STATUS[f.properties.Reach_Name]; if(u){
-    if(u.Treatment_Type){ f.properties.Design_Treatment=f.properties.Treatment_Type; f.properties.Treatment_Type=u.Treatment_Type; }
-    f.properties.Status_Note=u.note; }});
-
-  /* ---------- Style dictionaries (TU palette) ---------- */
-  const TYPE = {
-    "BDA":              {color:"#3C7FC3", label:"Beaver Dam Analog (BDA)",
-      desc:"Post-and-weave dam that ponds water and slows flow, trapping sediment to aggrade the channel and push water back onto the floodplain — mimicking and supporting beaver."},
-    "PALS / Wood Jam":  {color:"#994C1D", label:"PALS / Wood Jam",
-      desc:"Post-assisted log structure. Wood forces flow to split and converge, driving local scour, bar building, and bank erosion that recruits sediment and adds habitat complexity."},
-    "Hybrid Structure": {color:"#6D8873", label:"Hybrid Structure",
-      desc:"Combines BDA and PALS elements to both impound water and force hydraulic complexity at a single site."},
-    "Rock Structure":   {color:"#C9D2D8", label:"Rock Structure",
-      desc:"Rock placement used for grade control or to protect a structure or headcut where wood alone is insufficient."},
-    "Other":            {color:"#1C3C5C", label:"Other (reinforced beaver dam)",
-      desc:"Existing natural beaver dams reinforced with posts to extend their life and keep ponds on the landscape."},
-    "Wood Seeding":     {color:"#F1E3C6", label:"Wood Seeding",
-      desc:"Wood added to the channel by felling, grip hoist, brush, or rootwads, giving the stream raw material to build its own jams."}
-  };
-  const TYPE_ORDER = ["BDA","PALS / Wood Jam","Hybrid Structure","Rock Structure","Other","Wood Seeding"];
-  const TREAT = {
-    "Structural Treatments": {color:"#3C7856", line:"#7CF0A4", label:"Structural treatments (2026)", dash:null, fill:.14},
-    "Valley Grading":        {color:"#D29A3E", line:"#FFC94A", label:"Valley grading (future phase)", dash:"7 5", fill:.08},
-    "No Treatments":         {color:"#A9B3BA", line:"#F2F5F7", label:"No treatment in 2026", dash:"4 5", fill:.04}
-  };
-
-  /* ---------- Derived summaries ---------- */
-  const fmt = n => n.toLocaleString("en-US");
-  const fmtDate = s => new Date(s+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
-  const total = S.length;
-  const posts = S.reduce((a,f)=>a+(f.properties.posts||0),0);
-  const withPosts = S.filter(f=>f.properties.posts!=null).length;
-  const reachesTreated = new Set(S.map(f=>f.properties.reach).filter(Boolean)).size;
-  if(EXCLUDED) document.getElementById("exclNote").textContent = `; ${EXCLUDED} points recorded outside mapped reaches, between Connolly and Pats Cabin, are excluded`;
-  const designReaches = R.filter(r=>r.properties.Treatment_Type==="Structural Treatments").map(r=>r.properties.Reach_Name);
-  const designTreated = designReaches.filter(n=>S.some(f=>f.properties.reach===n)).length;
-  /* Construction season (crew schedule, not GPS record dates) */
-  const SEASON = {start:"Sept. 8", end:"Oct. 27", days:32, hitches:4};
-  const dates = [...new Set(S.map(f=>f.properties.date))].sort();
-  const typeCounts = {}; S.forEach(f=>typeCounts[f.properties.type]=(typeCounts[f.properties.type]||0)+1);
-  const maintN = S.filter(f=>f.properties.maint==="Yes").length;
-  const bda = typeCounts["BDA"]||0, pals = typeCounts["PALS / Wood Jam"]||0;
-
-  document.getElementById("lede").innerHTML =
-    `Over <b>${SEASON.hitches} hitches and ${SEASON.days} field days</b> between ${SEASON.start} and ${SEASON.end}, crews built <b>${fmt(total)} low-tech structures</b> across ${reachesTreated} reaches of Bridge Creek — led by <b>${bda} beaver dam analogs</b> and <b>${pals} post-assisted log structures</b> designed to slow water, store sediment, and reconnect the creek to its floodplain.`;
-
-  document.getElementById("kpis").innerHTML = [
-    [fmt(total),"Structures built",`${TYPE_ORDER.filter(t=>typeCounts[t]).length} structure types`],
-    [fmt(posts),"Posts recorded",`on ${withPosts} of ${total} structures`],
-    [designTreated,"Design reaches treated",`of ${designReaches.length} designated for 2026`],
-    [SEASON.days,"Field days",`${SEASON.hitches} hitches · ${SEASON.start} – ${SEASON.end}`]
-  ].map(([v,l,f])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="f">${f}</div></div>`).join("");
-
-  /* ---------- Map ---------- */
-  const map = L.map("map",{zoomControl:true, preferCanvas:false});
-  const imagery = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    {maxZoom:19, attribution:"Imagery &copy; Esri, Maxar, Earthstar Geographics"});
-  const topo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
-    {maxZoom:19, attribution:"&copy; Esri and contributors"});
-  const light = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    {maxZoom:20, subdomains:"abcd", attribution:"&copy; OpenStreetMap contributors &copy; CARTO"});
-  imagery.addTo(map);
-  L.control.scale({imperial:true, metric:true, position:"bottomleft"}).addTo(map);
-
-  /* Built tallies per reach */
-  const built = {};
-  S.forEach(f=>{const p=f.properties; if(!p.reach) return;
-    const b = built[p.reach] ||= {BDA:0,PALS:0,Other:0};
-    if(p.type==="BDA") b.BDA++; else if(p.type==="PALS / Wood Jam") b.PALS++; else b.Other++;});
-
-  function reachPopup(p){
-    const t = TREAT[p.Treatment_Type]||TREAT["No Treatments"];
-    const b = built[p.Reach_Name]||{BDA:0,PALS:0,Other:0};
-    const tot = b.BDA+b.PALS+b.Other;
-    const grad = p.Channel_Gradient!=null ? `${p.Channel_Gradient}%` : "—";
-    const sin = (p.Channel_Length && p.Valley_Length) ? (p.Channel_Length/p.Valley_Length).toFixed(2) : "—";
-    let builtRow = `<dt>Built 2026</dt><dd>${tot} structures${tot?` (${b.BDA} BDA, ${b.PALS} PALS${b.Other?`, ${b.Other} other`:""})`:""}</dd>`;
-    if(p.Treatment_Type==="Structural Treatments")
-      builtRow += `<dt>Design est.</dt><dd>${p.Estimated_BDA||0} BDA, ${p.Estimated_PALS||0} PALS</dd>`;
-    if(p.Treatment_Type!=="Structural Treatments" && tot>0)
-      builtRow += `<dt></dt><dd class="warn">Structures recorded in a no-2026-treatment reach</dd>`;
-    return `<div class="pp"><h3>${p.Reach_Name}</h3>
-      <span class="tag" style="background:${t.color}">${t.label}</span>
-      <dl>
-        <dt>Confinement</dt><dd>${p.Confinement||"—"}</dd>
-        <dt>Channel length</dt><dd>${p.Channel_Length?fmt(p.Channel_Length)+" m":"—"}</dd>
-        <dt>Gradient</dt><dd>${grad}</dd>
-        <dt>Sinuosity</dt><dd>${sin}</dd>
-        ${builtRow}
-      </dl>
-      ${p.Status_Note?`<div class="note" style="font-style:normal"><b>2026 status.</b> ${p.Status_Note}</div>`:""}
-      ${p.Design_Narrative?`<div class="narr"><b>Design intent.</b> ${p.Design_Narrative}</div>`:""}
-    </div>`;
+  async function getJSON(url, params, post){
+    const qs = new URLSearchParams(Object.assign({f:"json"}, params||{}));
+    const res = post ? await fetch(url, {method:"POST", body:qs, credentials:"omit"})
+                     : await fetch(url + "?" + qs, {credentials:"omit"});
+    if(!res.ok) throw new Error("HTTP " + res.status + " from " + url);
+    const j = await res.json();
+    if(j.error) throw new Error((j.error.message || "ArcGIS error") + " — " + url);
+    return j;
+  }
+  async function queryAll(layer, params){
+    const out = []; let offset = 0;
+    for(;;){
+      const j = await getJSON(layer + "/query", Object.assign({where:"1=1", resultOffset:offset, resultRecordCount:2000}, params));
+      const f = j.features || []; out.push(...f);
+      if(!j.exceededTransferLimit || !f.length) break;
+      offset += f.length;
+    }
+    return out;
   }
 
-  const reachLayers = {};
-  const tOf = f=>TREAT[f.properties.Treatment_Type]||TREAT["No Treatments"];
-  /* Dark casing under each outline so boundaries read over imagery */
-  const reachCasing = L.geoJSON(D.reaches,{interactive:false,
-    style:()=>({color:"#0b1620", weight:5.5, opacity:.6, fill:false, lineJoin:"round"})}).addTo(map);
-  const reachGroup = L.geoJSON(D.reaches,{
-    style: f=>{const t=tOf(f);
-      return {color:t.line, weight:2.4, opacity:1, dashArray:t.dash, lineJoin:"round", fillColor:t.line, fillOpacity:t.fill};},
-    onEachFeature:(f,l)=>{
-      reachLayers[f.properties.Reach_Name]=l;
-      l.bindPopup(reachPopup(f.properties),{maxWidth:320});
-      l.on("mouseover",()=>l.setStyle({weight:3.6, fillOpacity:tOf(f).fill+.12}));
-      l.on("mouseout",()=>reachGroup.resetStyle(l));
-    }
-  }).addTo(map);
+  /* ---------------- state ---------------- */
+  const D = { structures:[], reaches:[], reachByName:new Map(), photos:[], lastEdit:null, loadedAt:null };
+  const state = { view:"map", reach:"", cls:"", sort:"id" };
+  let map, reachGroup, reachCasing, labelGroup, structGroup, fireLayer;
+  const markers = new Map();   // oid -> marker
+  const charts = {};
 
-  /* Persistent reach name labels, anchored inside each polygon */
-  function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];
-    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;}
+  /* ---------------- load ---------------- */
+  async function load(){
+    const reachFields = ["OBJECTID","Reach_Name","Treatment_Type","Channel_Length","Valley_Length","Reach_Description","Stream_Name",
+      "Priority","Elevation_Change","Channel_Gradient","Risk_Description","Design_Narrative","Estimated_BDA","Estimated_PALS","Confinement"];
+    const [sInfo, rInfo, rGJ, sFeats] = await Promise.all([
+      getJSON(CFG.structures), getJSON(CFG.reaches),
+      getJSON(CFG.reaches + "/query", {where:"1=1", outFields:reachFields.join(","), outSR:4326, geometryPrecision:6, maxAllowableOffset:0.000004, f:"geojson"}),
+      queryAll(CFG.structures, {outFields:"*", outSR:4326, returnGeometry:true})
+    ]);
+    const le = [sInfo, rInfo].map(i => i.editingInfo && (i.editingInfo.dataLastEditDate || i.editingInfo.lastEditDate)).filter(Boolean);
+    D.lastEdit = le.length ? Math.max(...le) : null;
+
+    // Structures
+    const oidField = sInfo.objectIdField || "FID";
+    for(const f of sFeats){
+      const a = f.attributes; if(!f.geometry) continue;
+      D.structures.push({
+        oid: a[oidField], id: clean(a.struct_id) || ("FID " + a[oidField]),
+        reach: (n => CFG.reachRename[n] || n)(clean(a.reach) || "Unassigned"), reachCode: clean(a.reach_code), reachSrc: clean(a.reach_src),
+        cls: clean(a.struct_cls) || "Other", type: clean(a.struct_typ) || clean(a.struct_cls) || "Unspecified",
+        posts: a.posts, reinforced: clean(a.reinforced), date: a.build_date || null, notes: clean(a.notes),
+        lat: f.geometry.y, lng: f.geometry.x, photos: []
+      });
+    }
+    D.structures.sort((a,b) => natSort(a.reach, b.reach) || natSort(a.id, b.id));
+
+    // Photos (attachments)
+    const byOid = new Map(D.structures.map(s => [s.oid, s]));
+    const oids = D.structures.map(s => s.oid);
+    for(let i = 0; i < oids.length; i += 400){
+      const j = await getJSON(CFG.structures + "/queryAttachments", {objectIds:oids.slice(i,i+400).join(","), returnUrl:true}, true);
+      (j.attachmentGroups || []).forEach(g => {
+        const s = byOid.get(g.parentObjectId); if(!s) return;
+        g.attachmentInfos.filter(at => /^image\//i.test(at.contentType || "") || /\.(jpe?g|png|heic|webp)$/i.test(at.name || ""))
+          .forEach(at => s.photos.push({id:at.id, url:at.url, name:at.name, size:at.size}));
+      });
+    }
+    D.structures.forEach(s => s.photos.sort((a,b) => a.id - b.id));
+
+    // Reaches
+    (rGJ.features || []).forEach(f => {
+      const p = f.properties, name = (n => n && (CFG.reachRename[n] || n))(clean(p.Reach_Name)); if(!name) return;
+      const st = CFG.reachStatus[name];
+      D.reaches.push({ name, feature:f, p, polygon:true,
+        treatment: (st && st.treatment) || clean(p.Treatment_Type) || "No Treatments",
+        designTreatment: clean(p.Treatment_Type), note: st && st.note, structures:[] });
+    });
+    // Reaches named on structures but missing from the design layer (field-added)
+    const known = new Set(D.reaches.map(r => r.name));
+    [...new Set(D.structures.map(s => s.reach))].filter(n => !known.has(n)).forEach(name =>
+      D.reaches.push({ name, feature:null, p:{}, polygon:false, treatment:"Field-added", structures:[] }));
+    D.reaches.forEach(r => D.reachByName.set(r.name, r));
+    D.structures.forEach(s => D.reachByName.get(s.reach).structures.push(s));
+    D.reaches.sort((a,b) => natSort(a.name, b.name));
+    D.loadedAt = Date.now();
+  }
+
+  /* ---------------- filtering ---------------- */
+  const inFilter = s => (!state.reach || s.reach === state.reach) && (!state.cls || s.cls === state.cls);
+  const filtered = () => D.structures.filter(inFilter);
+  const photoEntries = () => {
+    const out = [];
+    filtered().forEach(s => s.photos.forEach((ph, k) => out.push({s, ph, k})));
+    if(state.sort === "new") out.sort((a,b) => (b.s.date||0) - (a.s.date||0) || natSort(a.s.id, b.s.id));
+    else if(state.sort === "old") out.sort((a,b) => (a.s.date||0) - (b.s.date||0) || natSort(a.s.id, b.s.id));
+    return out;
+  };
+  const tally = (arr, key) => arr.reduce((m, x) => (m[x[key]] = (m[x[key]]||0) + 1, m), {});
+  const splitBuilt = arr => ({ BDA: arr.filter(s => s.cls === "BDA").length, PALS: arr.filter(s => s.cls === "PALS").length,
+                               Other: arr.filter(s => s.cls !== "BDA" && s.cls !== "PALS").length });
+  const designOf = r => r.treatment === "Structural Treatments" ? {BDA: r.p.Estimated_BDA||0, PALS: r.p.Estimated_PALS||0} : null;
+  function filterLabel(){
+    const bits = [];
+    if(state.reach) bits.push(state.reach);
+    if(state.cls) bits.push(clsOf(state.cls).label);
+    return bits.length ? bits.join(" · ") : "All reaches";
+  }
+
+  /* ---------------- filters UI ---------------- */
+  function buildFilters(){
+    const fr = $("#fReach");
+    CFG.treatmentOrder.forEach(t => {
+      const rs = D.reaches.filter(r => r.treatment === t); if(!rs.length) return;
+      const og = document.createElement("optgroup"); og.label = trOf(t).label;
+      rs.forEach(r => { const o = document.createElement("option"); o.value = r.name;
+        o.textContent = r.name + (r.structures.length ? "  (" + r.structures.length + ")" : ""); og.appendChild(o); });
+      fr.appendChild(og);
+    });
+    const fc = $("#fClass"), counts = tally(D.structures, "cls");
+    [...CFG.classOrder, ...Object.keys(counts).filter(c => !CFG.classOrder.includes(c))].filter(c => counts[c]).forEach(c => {
+      const o = document.createElement("option"); o.value = c; o.textContent = clsOf(c).label + " (" + counts[c] + ")"; fc.appendChild(o); });
+    fr.addEventListener("change", () => setReach(fr.value, true));
+    fc.addEventListener("change", () => { state.cls = fc.value; renderAll(); });
+    $("#fClear").addEventListener("click", () => { state.cls = ""; $("#fClass").value = ""; setReach("", true); });
+    $("#pSort").addEventListener("change", e => { state.sort = e.target.value; renderPhotos(); });
+  }
+  function setReach(name, zoom){
+    state.reach = name || ""; $("#fReach").value = state.reach;
+    renderAll();
+    if(zoom && map) zoomToSelection();
+  }
+
+  /* ---------------- views ---------------- */
+  function setView(v){
+    state.view = v;
+    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+    document.querySelectorAll(".view").forEach(el => el.classList.toggle("on", el.id === "view-" + v));
+    if(v === "map" && map) setTimeout(() => map.invalidateSize(), 0);
+    if(v === "photos") renderPhotos();
+    if(v === "stats") renderStats();
+    if(location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v);
+  }
+
+  /* ---------------- map ---------------- */
+  function initMap(){
+    map = L.map("map", {zoomControl:true});
+    const imagery = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {maxNativeZoom:19, maxZoom:20, attribution:"Imagery &copy; Esri, Maxar, Earthstar Geographics"});
+    const topo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+      {maxNativeZoom:19, maxZoom:20, attribution:"&copy; Esri and contributors"});
+    const usgs = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+      {maxNativeZoom:16, maxZoom:20, attribution:"USGS The National Map"});
+    imagery.addTo(map);
+    L.control.scale({imperial:true, metric:true, position:"bottomleft"}).addTo(map);
+
+    // Fire perimeter (static layer from the As Built Report GIS data)
+    if(window.BRIDGE_FIRE){
+      fireLayer = L.geoJSON(window.BRIDGE_FIRE, {
+        style: () => ({color:"#E4572E", weight:2, opacity:.95, dashArray:"6 4", fillColor:"#E4572E", fillOpacity:.07}),
+        interactive:false
+      }).addTo(map);
+    }
+
+    const reachFeats = D.reaches.filter(r => r.polygon).map(r => Object.assign(r.feature, {__r:r}));
+    reachCasing = L.geoJSON({type:"FeatureCollection", features:reachFeats}, {interactive:false,
+      style: () => ({color:"#0b1620", weight:5.5, opacity:.6, fill:false, lineJoin:"round"})}).addTo(map);
+    reachGroup = L.geoJSON({type:"FeatureCollection", features:reachFeats}, {
+      style: f => reachStyle(f.__r),
+      onEachFeature: (f, l) => {
+        f.__r.layer = l;
+        l.bindTooltip(() => reachTip(f.__r), {sticky:true, className:"st-tip"});
+        l.on("click", e => { L.DomEvent.stopPropagation(e); setReach(state.reach === f.__r.name ? "" : f.__r.name, state.reach !== f.__r.name); });
+        l.on("mouseover", () => l.setStyle({weight:3.8}));
+        l.on("mouseout", () => l.setStyle(reachStyle(f.__r)));
+      }
+    }).addTo(map);
+
+    labelGroup = L.layerGroup(D.reaches.filter(r => r.polygon).map(r => {
+      r.label = L.marker(labelPoint(r.feature.geometry), {interactive:false, keyboard:false,
+        icon: L.divIcon({className:"reach-name", html:"<span>" + esc(r.name) + "</span>", iconSize:null})});
+      return r.label;
+    })).addTo(map);
+
+    structGroup = L.layerGroup().addTo(map);
+    D.structures.forEach(s => {
+      const m = L.circleMarker([s.lat, s.lng], {radius:6.5, color:"#fff", weight:1.6, fillColor:clsOf(s.cls).color, fillOpacity:1, bubblingMouseEvents:false});
+      m.bindTooltip(esc(s.type) + " · " + esc(s.reach), {className:"st-tip", direction:"top", offset:[0,-6]});
+      m.on("click", () => { const list = filtered(); openModal(list.map(x => ({s:x, k:0})), Math.max(0, list.indexOf(s))); });
+      markers.set(s.oid, m);
+    });
+
+    const legend = L.control({position:"bottomright"});
+    legend.onAdd = () => {
+      const d = L.DomUtil.create("div", "legend");
+      const present = new Set(D.reaches.map(r => r.treatment)), cc = tally(D.structures, "cls");
+      d.innerHTML = `<button class="toggle" aria-expanded="true">Legend ▾</button><div class="body" style="margin-top:6px">
+        <h4>Reach treatment</h4><div>${CFG.treatmentOrder.filter(t => present.has(t) && t !== "Field-added").map(t => { const T = trOf(t);
+          return `<div class="row"><span class="poly" style="border-color:${T.line};background:#33433a;box-shadow:0 0 0 1px #0b1620;${T.dash?"border-style:dashed":""}"></span>${T.label}</div>`; }).join("")}
+          ${window.BRIDGE_FIRE ? `<div class="row"><span class="poly" style="border-color:#E4572E;border-style:dashed;background:#E4572E22"></span>Crosswhite Fire perimeter</div>` : ""}</div>
+        <h4>Structures built</h4><div>${CFG.classOrder.filter(c => cc[c]).map(c => `<div class="row"><span class="dot" style="background:${clsOf(c).color}"></span>${clsOf(c).label}</div>`).join("")}</div></div>`;
+      const btn = d.querySelector(".toggle");
+      btn.addEventListener("click", () => { d.classList.toggle("min"); btn.textContent = d.classList.contains("min") ? "Legend ▸" : "Legend ▾"; });
+      if(window.innerWidth < 900){ d.classList.add("min"); btn.textContent = "Legend ▸"; }
+      L.DomEvent.disableClickPropagation(d); return d;
+    };
+    legend.addTo(map);
+
+    const overlays = {"Reaches": reachGroup, "Reach labels": labelGroup, "As-built structures": structGroup};
+    if(fireLayer) overlays["Crosswhite Fire perimeter"] = fireLayer;
+    L.control.layers({"Imagery":imagery, "Topographic (Esri)":topo, "USGS Topo":usgs}, overlays, {position:"topright", collapsed:true}).addTo(map);
+    map.on("overlayadd overlayremove", e => { if(e.layer === reachGroup){ e.type === "overlayadd" ? reachCasing.addTo(map).bringToBack() : map.removeLayer(reachCasing); if(fireLayer && map.hasLayer(fireLayer)) fireLayer.bringToBack(); } });
+    const syncLabels = () => map.getContainer().classList.toggle("labels-off", map.getZoom() < CFG.labelMinZoom && !state.reach);
+    map.on("zoomend", syncLabels); map._syncLabels = syncLabels;
+    map.on("click", () => { if(state.reach) setReach("", false); });
+
+    map.fitBounds(reachGroup.getBounds(), {padding:[20,20]});
+    if(fireLayer) fireLayer.bringToBack();
+    syncLabels();
+  }
+  function reachStyle(r){
+    const T = trOf(r.treatment), sel = state.reach === r.name, dim = state.reach && !sel;
+    return {bubblingMouseEvents:false, color: sel ? "#FFFFFF" : T.line, weight: sel ? 4 : 2.4, opacity: dim ? .45 : 1, dashArray: sel ? null : T.dash, lineJoin:"round",
+            fillColor: T.line, fillOpacity: sel ? .18 : (dim ? 0 : T.fill)};
+  }
+  function reachTip(r){
+    const n = r.structures.length;
+    return esc(r.name) + " · " + (n ? n + " built" : trOf(r.treatment).label);
+  }
+  function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;}
   function labelPoint(g){
-    const polys=g.type==="MultiPolygon"?g.coordinates:[g.coordinates];
-    let ring=polys[0][0], best=0;
-    polys.forEach(p=>{const r=p[0];let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]+r[i][0])*(r[j][1]-r[i][1]);
-      if(Math.abs(a)>best){best=Math.abs(a);ring=r;}});
-    const cx=ring.reduce((a,p)=>a+p[0],0)/ring.length, cy=ring.reduce((a,p)=>a+p[1],0)/ring.length;
+    const polys = g.type === "MultiPolygon" ? g.coordinates : [g.coordinates];
+    let ring = polys[0][0], best = 0;
+    polys.forEach(p => { const r = p[0]; let a = 0; for(let i=0,j=r.length-1;i<r.length;j=i++) a += (r[j][0]+r[i][0])*(r[j][1]-r[i][1]); if(Math.abs(a) > best){ best = Math.abs(a); ring = r; } });
+    const cx = ring.reduce((a,p)=>a+p[0],0)/ring.length, cy = ring.reduce((a,p)=>a+p[1],0)/ring.length;
     if(inRing(cx,cy,ring)) return [cy,cx];
-    // fall back: scan a horizontal line through the centroid and take the middle of the widest inside span
-    const xs=[];for(let i=0,j=ring.length-1;i<ring.length;j=i++){const[xi,yi]=ring[i],[xj,yj]=ring[j];
-      if((yi>cy)!==(yj>cy))xs.push(xi+(cy-yi)*(xj-xi)/(yj-yi));}
-    xs.sort((a,b)=>a-b);let bx=cx,bw=-1;for(let k=0;k+1<xs.length;k+=2){if(xs[k+1]-xs[k]>bw){bw=xs[k+1]-xs[k];bx=(xs[k]+xs[k+1])/2;}}
+    const xs=[]; for(let i=0,j=ring.length-1;i<ring.length;j=i++){const[xi,yi]=ring[i],[xj,yj]=ring[j]; if((yi>cy)!==(yj>cy)) xs.push(xi+(cy-yi)*(xj-xi)/(yj-yi));}
+    xs.sort((a,b)=>a-b); let bx=cx,bw=-1; for(let k=0;k+1<xs.length;k+=2){ if(xs[k+1]-xs[k]>bw){ bw=xs[k+1]-xs[k]; bx=(xs[k]+xs[k+1])/2; } }
     return [cy,bx];
   }
-  const reachLabels = L.layerGroup(D.reaches.features.map(f=>
-    L.marker(labelPoint(f.geometry),{interactive:false, keyboard:false,
-      icon:L.divIcon({className:"reach-name", html:`<span>${f.properties.Reach_Name}</span>`, iconSize:null})})
-  )).addTo(map);
-
-  /* Structures */
-  const state = {types:new Set(TYPE_ORDER), maint:false, date:null, flag:null, focus:null};
-  const markers = [];
-  const structGroup = L.layerGroup().addTo(map);
-
-  function stPopup(p){
-    const t = TYPE[p.type]||{color:"#555",label:p.type};
-    const fg = t.color==="#F1E3C6"||t.color==="#C9D2D8" ? "#1C3C5C" : "#fff";
-    return `<div class="pp"><h3>${t.label}</h3>
-      <span class="tag" style="background:${t.color};color:${fg}">${p.tier2||("Structure #"+p.id)}</span>
-      <dl>
-        <dt>Reach</dt><dd>${p.reach || `<span class="warn">Outside mapped reach</span> (near ${p.near})`}</dd>
-        <dt>Posts</dt><dd>${p.posts!=null?p.posts:"<span class='warn'>not recorded</span>"}</dd>
-        <dt>Maintenance</dt><dd>${p.maint==="Yes"?"<span class='warn'>Flagged</span>":(p.maint||"—")}</dd>
-        <dt>Record entered</dt><dd>${fmtDate(p.date)}, 2026</dd>
-        <dt>Record ID</dt><dd>${p.id}</dd>
-      </dl>
-      ${p.notes?`<div class="note">“${p.notes.trim()}”</div>`:""}
-    </div>`;
+  function zoomToSelection(){
+    if(!state.reach){ map.fitBounds(reachGroup.getBounds(), {padding:[20,20]}); return; }
+    const r = D.reachByName.get(state.reach); if(!r) return;
+    const b = L.latLngBounds([]);
+    if(r.layer) b.extend(r.layer.getBounds());
+    r.structures.forEach(s => b.extend([s.lat, s.lng]));
+    if(b.isValid()) map.fitBounds(b, {padding:[40,40], maxZoom:17});
   }
-
-  S.forEach(f=>{
-    const p=f.properties, [x,y]=f.geometry.coordinates, t=TYPE[p.type]||{color:"#555"};
-    const m = L.circleMarker([y,x],{radius:6.5, color:"#fff", weight:1.6, fillColor:t.color, fillOpacity:1});
-    m.bindPopup(stPopup(p),{maxWidth:300});
-    m.bindTooltip(`${p.type}${p.reach?" · "+p.reach:""}`,{className:"st-tip",direction:"top",offset:[0,-6]});
-    m.feature=f;
-    markers.push(m);
-  });
-
-  const FLAGS = [
-    {id:"outside", test:p=>!p.reach},
-    {id:"notreat", test:p=>{ if(!p.reach) return false; const r=R.find(r=>r.properties.Reach_Name===p.reach); return r && r.properties.Treatment_Type!=="Structural Treatments"; }},
-    {id:"noposts", test:p=>p.posts==null && (p.type==="BDA"||p.type==="PALS / Wood Jam"||p.type==="Hybrid Structure")},
-    {id:"maint", test:p=>p.maint==="Yes"}
-  ];
-
-  function visible(p){
-    if(!state.types.has(p.type)) return false;
-    if(state.maint && p.maint!=="Yes") return false;
-    if(state.date && p.date!==state.date) return false;
-    if(state.flag){ const fl=FLAGS.find(f=>f.id===state.flag); if(fl && !fl.test(p)) return false; }
-    return true;
-  }
-  function render(){
+  function renderMap(){
+    if(!map) return;
     structGroup.clearLayers();
-    let n=0;
-    markers.forEach(m=>{const p=m.feature.properties;
-      if(visible(p)){ n++;
-        const hi = state.focus && p.type===state.focus;
-        m.setStyle({radius: hi?8.5:6.5, weight: p.maint==="Yes"&&state.maint?2.6:1.6, color: p.maint==="Yes"&&state.maint?"#F6C453":"#fff"});
-        structGroup.addLayer(m);} });
-    document.querySelectorAll("#types li").forEach(li=>{
-      li.classList.toggle("off", !state.types.has(li.dataset.type));
-      li.classList.toggle("focus", state.focus===li.dataset.type);
+    D.structures.forEach(s => {
+      const m = markers.get(s.oid);
+      if(inFilter(s)){ m.setStyle({radius: state.reach ? 7.5 : 6.5}); structGroup.addLayer(m); }
     });
-    document.getElementById("maintChip").classList.toggle("on", state.maint);
-    document.querySelectorAll("#timeline rect.bar").forEach(r=>r.classList.toggle("sel", r.dataset.date===state.date));
-    document.querySelectorAll(".flag").forEach(el=>el.classList.toggle("on", el.dataset.id===state.flag));
-    const filt = state.types.size<TYPE_ORDER.length || state.maint || state.date || state.flag;
-    document.getElementById("tlnote").textContent = filt ? `Showing ${n} of ${total} structures` : "";
+    reachGroup.eachLayer(l => l.setStyle(reachStyle(l.feature.__r)));
+    D.reaches.forEach(r => { if(r.label){ const el = r.label.getElement(); if(el) el.classList.toggle("sel", r.name === state.reach); } });
+    map._syncLabels && map._syncLabels();
   }
 
-  /* ---------- Structure type list ---------- */
-  const maxC = Math.max(...Object.values(typeCounts));
-  const ul = document.getElementById("types");
-  TYPE_ORDER.filter(t=>typeCounts[t]).forEach(t=>{
-    const c=typeCounts[t], pct=Math.round(100*c/total);
-    const li=document.createElement("li"); li.dataset.type=t; li.title="Click to toggle on map";
-    li.innerHTML = `<span class="sw" style="background:${TYPE[t].color}"></span>
-      <span class="tname">${TYPE[t].label}</span><span class="tcount">${c}</span>
-      <span class="tbar"><i style="width:${100*c/maxC}%;background:${TYPE[t].color}"></i></span>
-      <span class="tdesc">${pct}% of structures built. ${TYPE[t].desc}</span>`;
-    li.addEventListener("click",()=>{
-      if(state.focus!==t && state.types.has(t)){ state.focus=t; }
-      else if(state.types.has(t)){ state.types.delete(t); state.focus=null; }
-      else { state.types.add(t); state.focus=t; }
-      render();
-    });
-    ul.appendChild(li);
-  });
-  document.getElementById("maintChip").textContent = `Maintenance flagged only (${maintN})`;
-  document.getElementById("maintChip").addEventListener("click",()=>{state.maint=!state.maint; render();});
-  document.getElementById("resetChip").addEventListener("click",()=>{
-    state.types=new Set(TYPE_ORDER); state.maint=false; state.date=null; state.flag=null; state.focus=null;
-    render(); map.fitBounds(reachGroup.getBounds(),{padding:[20,20]});
-  });
-
-  /* ---------- Timeline ---------- */
-  (function(){
-    const svg=document.getElementById("timeline"), W=svg.clientWidth||360, H=86, pad={l:4,r:4,t:14,b:18};
-    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
-    const byDay={}; S.forEach(f=>byDay[f.properties.date]=(byDay[f.properties.date]||0)+1);
-    const d0=new Date(dates[0]+"T12:00:00"), d1=new Date(dates[dates.length-1]+"T12:00:00");
-    const span=Math.round((d1-d0)/864e5)+1, bw=(W-pad.l-pad.r)/span, mx=Math.max(...Object.values(byDay));
-    let h="";
-    for(let i=0;i<span;i++){
-      const d=new Date(d0.getTime()+i*864e5).toISOString().slice(0,10), v=byDay[d]||0, x=pad.l+i*bw;
-      if(v){const bh=(H-pad.t-pad.b)*v/mx;
-        h+=`<rect class="bar" data-date="${d}" x="${x+.6}" y="${H-pad.b-bh}" width="${Math.max(bw-1.2,2)}" height="${bh}" rx="1.5"><title>${fmtDate(d)}: ${v} structures</title></rect>`;
-        if(v===mx) h+=`<text x="${x+bw/2}" y="${H-pad.b-bh-3}" text-anchor="middle" font-weight="700" fill="#1C3C5C">${v}</text>`;}
-      else h+=`<rect x="${x+bw/2-.5}" y="${H-pad.b-1}" width="1" height="1" fill="#c8cfd4"/>`;
+  /* ---------------- sidebar ---------------- */
+  function mixBar(arr){
+    const n = arr.length || 1, t = tally(arr, "cls");
+    return `<div class="mix">${CFG.classOrder.filter(c => t[c]).map(c => `<i style="width:${100*t[c]/n}%;background:${clsOf(c).color}"></i>`).join("")}</div>`;
+  }
+  function seasonLede(arr){
+    const S = CFG.season, endMs = Date.parse(S.endISO + "T23:59:59Z");
+    const later = arr.filter(s => s.date && s.date > endMs);
+    const lastDate = later.length ? Math.max(...later.map(s => s.date)) : null;
+    const reaches = new Set(arr.map(s => s.reach)).size, t = tally(arr, "cls");
+    return `Over <b>${S.hitches} hitches and ${S.days} field days</b> between ${S.start} and ${S.end}${lastDate ? `, with follow-up work through ${fmtShort(lastDate)}` : ""},
+      crews built <b>${fmt(arr.length)} low-tech structures</b> across ${reaches} reaches of Bridge Creek — led by <b>${t.BDA||0} beaver dam analogs</b>
+      and <b>${t.PALS||0} post-assisted log structures</b> designed to slow water, store sediment, and reconnect the creek to its floodplain.`;
+  }
+  function renderSidebar(){
+    const side = $("#side");
+    if(!state.reach){
+      const arr = filtered();
+      let h = `<p class="lede">${seasonLede(D.structures)}</p>`;
+      if(state.cls) h += `<p class="lede muted" style="font-size:13.5px">Showing <b>${arr.length}</b> ${esc(clsOf(state.cls).label)} structures.</p>`;
+      h += `<p class="muted" style="font-size:12.5px;margin:0 0 4px">Click a reach below or on the map to see its details.</p>`;
+      CFG.treatmentOrder.forEach(t => {
+        const rs = D.reaches.filter(r => r.treatment === t); if(!rs.length) return;
+        const T = trOf(t);
+        h += `<div class="grouphd"><span class="sq" style="background:${T.color}"></span>${T.label}</div>`;
+        rs.forEach(r => {
+          const sub = r.structures.filter(inFilter), d = designOf(r);
+          const meta = d ? `Design est. ${d.BDA + d.PALS}` : (r.polygon ? (r.p.Confinement || "") : "Mapped from field points");
+          h += `<div class="rcard" style="--c:${T.color}" data-reach="${esc(r.name)}">
+            <div><div class="nm">${esc(r.name)}</div><div class="sm">${esc(meta)}${r.note ? " · <b style='color:#994C1D'>Deferred</b>" : ""}</div></div>
+            <div class="ct">${sub.length || "–"}<small>built</small></div>${sub.length ? mixBar(sub) : ""}</div>`;
+        });
+      });
+      side.innerHTML = h;
+      side.querySelectorAll(".rcard").forEach(el => el.addEventListener("click", () => setReach(el.dataset.reach, true)));
+      side.scrollTop = 0;
+      return;
     }
-    h+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${H-pad.b}" y2="${H-pad.b}" stroke="#c8cfd4"/>`;
-    // month ticks
-    for(let i=0;i<span;i++){const dd=new Date(d0.getTime()+i*864e5); if(dd.getDate()===1||i===0){
-      h+=`<text x="${pad.l+i*bw}" y="${H-4}">${dd.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</text>`;}}
-    h+=`<text x="${W-pad.r}" y="${H-4}" text-anchor="end">${fmtDate(dates[dates.length-1])}</text>`;
-    svg.innerHTML=h;
-    svg.querySelectorAll("rect.bar").forEach(r=>r.addEventListener("click",()=>{
-      state.date = state.date===r.dataset.date ? null : r.dataset.date; render();
-      if(state.date){ const ll=markers.filter(m=>m.feature.properties.date===state.date).map(m=>m.getLatLng());
-        if(ll.length) map.fitBounds(L.latLngBounds(ll),{padding:[60,60],maxZoom:17}); }
-    }));
-  })();
+    const r = D.reachByName.get(state.reach), T = trOf(r.treatment), p = r.p;
+    const all = r.structures, arr = all.filter(inFilter), b = splitBuilt(all), d = designOf(r);
+    const posts = all.reduce((a,s) => a + (s.posts||0), 0);
+    const sin = (p.Channel_Length && p.Valley_Length) ? (p.Channel_Length / p.Valley_Length).toFixed(2) : null;
+    const nPhotos = arr.reduce((a,s) => a + s.photos.length, 0);
+    let h = `<button class="back" id="backAll">← All reaches</button>
+      <div class="rhead"><h3>${esc(r.name)}</h3><span class="tag" style="background:${T.color}">${esc(T.label)}</span></div>
+      <div class="metrics">
+        <div class="metric"><div class="v">${all.length}</div><div class="l">structures built</div></div>
+        <div class="metric" style="border-top-color:#994C1D"><div class="v">${fmt(posts)}</div><div class="l">posts recorded</div></div>
+        <div class="metric" style="border-top-color:#7A4A2A"><div class="v">${all.reduce((a,s)=>a+s.photos.length,0)}</div><div class="l">photos</div></div>
+        ${r.polygon ? `
+        <div class="metric" style="border-top-color:#6D8873"><div class="v">${p.Channel_Length ? fmt(p.Channel_Length) + "<small style='font-size:13px'> m</small>" : "–"}</div><div class="l">channel length</div></div>
+        <div class="metric" style="border-top-color:#6D8873"><div class="v">${p.Channel_Gradient != null ? p.Channel_Gradient + "%" : "–"}</div><div class="l">channel gradient</div></div>
+        <div class="metric" style="border-top-color:#6D8873"><div class="v" style="font-size:${p.Confinement && p.Confinement.length > 8 ? 16 : 22}px">${esc(p.Confinement || "–")}</div><div class="l">confinement${sin ? " · sinuosity " + sin : ""}</div></div>` : ""}
+      </div>`;
+    if(r.note) h += `<div class="card status"><h4>2026 status</h4><p>${esc(r.note)}</p></div>`;
+    if(!r.polygon) h += `<div class="card status"><h4>Field-added reach</h4><p>This reach is named on as-built records but has no design reach polygon. Structures are shown at their recorded locations.</p></div>`;
+    if(d){
+      const mx = Math.max(d.BDA, d.PALS, b.BDA, b.PALS, 1);
+      h += `<div class="card"><h4>Built vs. design</h4><div class="bvd">
+        <span>BDA</span><div class="bar"><i style="width:${100*d.BDA/mx}%;background:#d6e4f2"></i><i style="width:${100*b.BDA/mx}%;background:${clsOf("BDA").color};height:6px;top:2px"></i></div><span class="n">${b.BDA} <span>/ ${d.BDA}</span></span>
+        <span>PALS</span><div class="bar"><i style="width:${100*d.PALS/mx}%;background:#ecd9cc"></i><i style="width:${100*b.PALS/mx}%;background:${clsOf("PALS").color};height:6px;top:2px"></i></div><span class="n">${b.PALS} <span>/ ${d.PALS}</span></span>
+        ${b.Other ? `<span>Other</span><div></div><span class="n">${b.Other}</span>` : ""}
+      </div><p class="muted" style="font-size:12px;margin-top:8px">Dark bar = built; pale bar = design estimate. Field-fitting is expected to shift counts.</p></div>`;
+    }
+    if(all.length){
+      const tt = {}; all.forEach(s => { (tt[s.type] ||= {n:0, cls:s.cls}).n++; });
+      h += `<div class="card"><h4>Structure types</h4><ul class="typelist">${Object.entries(tt).sort((a,b) => b[1].n - a[1].n).map(([t,o]) =>
+        `<li><span class="dot" style="background:${clsOf(o.cls).color}"></span>${esc(t)}<b>${o.n}</b></li>`).join("")}</ul></div>`;
+    }
+    const ph = []; arr.forEach(s => s.photos.forEach((x,k) => ph.push({s, ph:x, k})));
+    if(ph.length){
+      h += `<div class="card"><h4>Photos${state.cls ? " · " + esc(clsOf(state.cls).label) : ""}</h4><div class="strip">${ph.slice(0,8).map((e,i) =>
+        `<button data-i="${i}" title="${esc(e.s.type)}"><img loading="lazy" src="${thumb(e.ph.url,400)}" alt="${esc(e.s.type)}, ${esc(e.s.reach)}"></button>`).join("")}</div>
+        ${ph.length > 8 ? `<button class="linkbtn" id="allPh">See all ${ph.length} photos →</button>` : ""}</div>`;
+    }
+    if(p.Design_Narrative) h += `<div class="card"><h4>Design intent</h4><p>${esc(p.Design_Narrative)}</p></div>`;
+    if(p.Risk_Description) h += `<div class="card"><h4>Risk notes</h4><p>${esc(p.Risk_Description)}</p></div>`;
+    if(p.Reach_Description) h += `<div class="card"><h4>Description</h4><p>${esc(p.Reach_Description)}</p></div>`;
+    side.innerHTML = h;
+    $("#backAll").addEventListener("click", () => setReach("", true));
+    side.querySelectorAll(".strip button").forEach(btn => btn.addEventListener("click", () => openModal(ph, +btn.dataset.i)));
+    const ap = $("#allPh"); if(ap) ap.addEventListener("click", () => setView("photos"));
+    side.scrollTop = 0;
+  }
 
-  /* ---------- Reach table ---------- */
-  (function(){
-    const tb=document.querySelector("#reachTable tbody"); let html=""; const T={bB:0,bD:0,pB:0,pD:0,o:0};
-    const groups=["Structural Treatments","No Treatments","Valley Grading"];
-    groups.forEach(g=>{
-      const rs=R.filter(r=>r.properties.Treatment_Type===g).sort((a,b)=>a.properties.Reach_Name.localeCompare(b.properties.Reach_Name,undefined,{numeric:true}));
-      if(!rs.length) return;
-      html+=`<tr class="group"><td colspan="5"><span class="rdot" style="background:${TREAT[g].color}"></span>${TREAT[g].label}</td></tr>`;
-      rs.forEach(r=>{const p=r.properties, b=built[p.Reach_Name]||{BDA:0,PALS:0,Other:0}, tot=b.BDA+b.PALS+b.Other;
-        const design=g==="Structural Treatments";
-        if(design){T.bD+=p.Estimated_BDA||0; T.pD+=p.Estimated_PALS||0;}
-        T.bB+=b.BDA; T.pB+=b.PALS; T.o+=b.Other;
-        const cell=(v,d)=> design ? `${v}<span class="of"> / ${d||0}</span>` : (v||"<span class='of'>–</span>");
-        html+=`<tr data-reach="${p.Reach_Name}"><td>${p.Reach_Name}</td><td>${cell(b.BDA,p.Estimated_BDA)}</td><td>${cell(b.PALS,p.Estimated_PALS)}</td><td>${b.Other||"<span class='of'>–</span>"}</td><td class="${design&&tot===0?"zero":""}"><b>${tot||(design?0:"–")}</b></td></tr>`;
+  /* ---------------- photos ---------------- */
+  function renderPhotos(){
+    const list = photoEntries(), structs = filtered();
+    const noPh = structs.filter(s => !s.photos.length).length;
+    $("#photoMeta").textContent = `${fmt(list.length)} photos · ${filterLabel()}` + (noPh ? ` · ${noPh} structure${noPh>1?"s":""} without a photo` : "");
+    const g = $("#photoGrid");
+    if(!list.length){ g.innerHTML = `<div class="empty">No photos for this selection.</div>`; return; }
+    g.innerHTML = list.map((e,i) => `<button class="ph" data-i="${i}">
+        <img loading="lazy" src="${thumb(e.ph.url,400)}" alt="${esc(e.s.type)}, ${esc(e.s.reach)}">
+        <span class="chip" style="background:${clsOf(e.s.cls).color};${["Rock Structure","Wood Seeding"].includes(e.s.cls)?"color:#1C3C5C":""}">${esc(e.s.cls)}</span>
+        <span class="cap"><b>${esc(e.s.type)}</b><span>${esc(e.s.reach)} · ${e.s.date ? fmtShort(e.s.date) : ""}</span></span></button>`).join("");
+    g.querySelectorAll(".ph").forEach(b => b.addEventListener("click", () => openModal(list, +b.dataset.i)));
+  }
+
+  /* ---------------- stats ---------------- */
+  function renderStats(){
+    if(!window.Chart) return;
+    const arr = filtered(), S = CFG.season;
+    const posts = arr.reduce((a,s) => a + (s.posts||0), 0), withPosts = arr.filter(s => s.posts != null).length;
+    const reachesBuilt = new Set(arr.map(s => s.reach));
+    const design = D.reaches.filter(r => r.treatment === "Structural Treatments");
+    const designTreated = design.filter(r => r.structures.some(inFilter)).length;
+    const nPh = arr.reduce((a,s) => a + s.photos.length, 0);
+    const rbd = arr.filter(s => /reinforced beaver dam/i.test(s.type)).length;
+    $("#statsMeta").innerHTML = `Showing: <b>${esc(filterLabel())}</b>. Live from ArcGIS Online${D.lastEdit ? ", data last edited " + fmtDate(D.lastEdit) : ""}.`;
+    $("#kpis").innerHTML = [
+      [fmt(arr.length), "structures built", `${Object.keys(tally(arr,"type")).length} structure types`],
+      [fmt(posts), "posts recorded", `on ${withPosts} of ${arr.length} structures`],
+      [state.reach ? reachesBuilt.size : designTreated, state.reach ? "reach" : "design reaches treated", state.reach ? esc(state.reach) : `of ${design.length} designated for 2026` + (reachesBuilt.size > designTreated ? ` · ${reachesBuilt.size} reaches in all` : "")],
+      [S.days, "field days", `${S.hitches} hitches · ${S.start} – ${S.end}`],
+      [fmt(nPh), "as-built photos", `${arr.filter(s => s.photos.length).length} structures photographed`],
+      [rbd, "natural beaver dams reinforced", "with posts and material"]
+    ].map(([v,l,f]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="f">${f}</div></div>`).join("");
+
+    Chart.defaults.font.family = '"Source Sans 3", "Segoe UI", Arial, sans-serif';
+    Chart.defaults.color = "#5f6e7a";
+    Object.values(charts).forEach(c => c.destroy());
+
+    // By type
+    const tt = {}; arr.forEach(s => { (tt[s.type] ||= {n:0, cls:s.cls}).n++; });
+    const types = Object.entries(tt).sort((a,b) => b[1].n - a[1].n);
+    charts.type = new Chart($("#cType"), {type:"bar",
+      data:{labels:types.map(t => t[0]), datasets:[{data:types.map(t => t[1].n), backgroundColor:types.map(t => clsOf(t[1].cls).color), borderColor:"#1C3C5C33", borderWidth:1, borderRadius:4}]},
+      options:{indexAxis:"y", maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{color:"#eef1f3"}, ticks:{precision:0}}, y:{grid:{display:false}}}}});
+
+    // By reach (stacked by class)
+    const rnames = [...reachesBuilt].sort(natSort);
+    const clsPresent = CFG.classOrder.filter(c => arr.some(s => s.cls === c));
+    charts.reach = new Chart($("#cReach"), {type:"bar",
+      data:{labels:rnames, datasets:clsPresent.map(c => ({label:clsOf(c).label, backgroundColor:clsOf(c).color, borderColor:"#1C3C5C33", borderWidth:1,
+        data:rnames.map(n => arr.filter(s => s.reach === n && s.cls === c).length)}))},
+      options:{indexAxis:"y", maintainAspectRatio:false, plugins:{legend:{position:"bottom", labels:{boxWidth:12}}},
+        scales:{x:{stacked:true, grid:{color:"#eef1f3"}, ticks:{precision:0}}, y:{stacked:true, grid:{display:false}}},
+        onClick:(e, els) => { if(els.length){ setReach(rnames[els[0].index], true); setView("map"); } }}});
+
+    // Timeline by record date
+    const dated = arr.filter(s => s.date);
+    const days = [...new Set(dated.map(s => isoDay(s.date)))].sort();
+    const endISO = S.endISO;
+    $("#tlMeta").textContent = `Structures by the build date on each record. Records can be entered after construction. Main build window ${S.start} – ${S.end}; later dates shown in rust.`;
+    charts.time = new Chart($("#cTime"), {type:"bar",
+      data:{labels:days.map(d => fmtShort(Date.parse(d+"T12:00:00Z"))), datasets:[{data:days.map(d => dated.filter(s => isoDay(s.date) === d).length),
+        backgroundColor:days.map(d => d > endISO ? "#994C1D" : "#6D8873"), borderRadius:4}]},
+      options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{grid:{color:"#eef1f3"}, ticks:{precision:0}}, x:{grid:{display:false}}}}});
+
+    // Built vs design table (respects structure-class filter; all reaches unless one is chosen)
+    const tb = $("#bvdTable tbody"); let h = ""; const T = {bD:0, pD:0};
+    CFG.treatmentOrder.forEach(t => {
+      const rs = D.reaches.filter(r => r.treatment === t && (!state.reach || r.name === state.reach)); if(!rs.length) return;
+      h += `<tr class="group"><td colspan="6">${esc(trOf(t).label)}</td></tr>`;
+      rs.forEach(r => {
+        const sub = r.structures.filter(inFilter), b = splitBuilt(sub), d = designOf(r), tot = sub.length;
+        if(d){ T.bD += d.BDA; T.pD += d.PALS; }
+        const cell = (v, dv) => d ? `${v}<span class="of"> / ${dv}</span>` : (v || "<span class='of'>–</span>");
+        h += `<tr data-reach="${esc(r.name)}"><td>${esc(r.name)}${r.note ? " <span class='of'>(deferred)</span>" : ""}</td><td>${cell(b.BDA, d && d.BDA)}</td><td>${cell(b.PALS, d && d.PALS)}</td>
+          <td>${b.Other || "<span class='of'>–</span>"}</td><td class="${d && !tot ? "zero" : ""}"><b>${tot || (d ? 0 : "–")}</b></td><td>${fmt(sub.reduce((a,s)=>a+(s.posts||0),0)) || "–"}</td></tr>`;
       });
     });
-    const outside=S.filter(f=>!f.properties.reach).length;
-    if(outside) html+=`<tr class="group"><td colspan="5"><span class="rdot" style="background:#994C1D"></span>Outside mapped reaches</td></tr>
-      <tr data-flag="outside"><td>Not within a reach polygon</td><td>${S.filter(f=>!f.properties.reach&&f.properties.type==="BDA").length}</td><td>${S.filter(f=>!f.properties.reach&&f.properties.type==="PALS / Wood Jam").length}</td><td>${S.filter(f=>!f.properties.reach&&!["BDA","PALS / Wood Jam"].includes(f.properties.type)).length}</td><td><b>${outside}</b></td></tr>`;
-    const bAll=S.filter(f=>f.properties.type==="BDA").length, pAll=S.filter(f=>f.properties.type==="PALS / Wood Jam").length;
-    html+=`<tr class="total"><td>All structures</td><td>${bAll}<span class="of"> / ${T.bD}</span></td><td>${pAll}<span class="of"> / ${T.pD}</span></td><td>${total-bAll-pAll}</td><td>${total}</td></tr>`;
-    tb.innerHTML=html;
-    tb.querySelectorAll("tr[data-reach]").forEach(tr=>tr.addEventListener("click",()=>{
-      const l=reachLayers[tr.dataset.reach]; if(!l) return;
-      map.fitBounds(l.getBounds(),{padding:[40,40],maxZoom:17}); l.openPopup(l.getBounds().getCenter());
-    }));
-    tb.querySelectorAll("tr[data-flag]").forEach(tr=>tr.addEventListener("click",()=>setFlag("outside")));
-  })();
+    const B = splitBuilt(arr);
+    h += `<tr class="total"><td>${state.reach ? "Total" : "All reaches"}</td><td>${B.BDA}<span class="of"> / ${T.bD}</span></td><td>${B.PALS}<span class="of"> / ${T.pD}</span></td><td>${B.Other}</td><td>${arr.length}</td><td>${fmt(posts)}</td></tr>`;
+    tb.innerHTML = h;
+    tb.querySelectorAll("tr[data-reach]").forEach(tr => tr.addEventListener("click", () => { setView("map"); setReach(tr.dataset.reach, true); }));
 
-  /* ---------- Review flags ---------- */
-  function setFlag(id){
-    state.flag = state.flag===id ? null : id; render();
-    if(state.flag){ const fl=FLAGS.find(f=>f.id===id);
-      const ll=markers.filter(m=>fl.test(m.feature.properties)).map(m=>m.getLatLng());
-      if(ll.length) map.fitBounds(L.latLngBounds(ll),{padding:[60,60],maxZoom:17}); }
+    $("#foot").innerHTML = `<b>Data</b> · Live from ArcGIS Online: <i>Bridge_Creek_As-Built_Structures View</i> and <i>Bridge Design Reach Polygons View</i> (query-only public views)${D.lastEdit ? "; last edited " + fmtDate(D.lastEdit) : ""}; loaded ${new Date(D.loadedAt).toLocaleString("en-US")}.
+      Field days and hitches come from the crew schedule. Design estimates are planning targets; field-fitting is expected to shift counts.
+      Meyers Canyon is shown as deferred per the 2026 team decision. Fire perimeter: Crosswhite Fire (As Built Report GIS data). Prepared by Trout Unlimited.`;
   }
-  (function(){
-    const box=document.getElementById("flags");
-    const cnt=id=>S.filter(f=>FLAGS.find(x=>x.id===id).test(f.properties)).length;
-    const outsideNear=[...new Set(S.filter(f=>!f.properties.reach).map(f=>f.properties.near))].join(" and ");
-    const ntReaches=[...new Set(S.filter(f=>FLAGS[1].test(f.properties)).map(f=>f.properties.reach))].join(", ");
-    const unbuilt=R.filter(r=>r.properties.Treatment_Type==="Structural Treatments" && !built[r.properties.Reach_Name]).map(r=>r.properties.Reach_Name);
-    const items=[
-      ["outside", cnt("outside"), "Outside mapped reach boundaries", `Recorded beyond reach polygons near ${outsideNear}. Likely side channels or off-valley points — confirm locations or extend reach extents.`],
-      ["notreat", cnt("notreat"), "Built in no-2026-treatment reaches", `Recorded in ${ntReaches}, which the 2026 design held out of treatment. Confirm reach assignment or document the field change.`],
-      ["maint", cnt("maint"), "Flagged for maintenance", "Field crews marked these structures as needing follow-up work."],
-      ["noposts", cnt("noposts"), "Post count not recorded", "BDA, PALS, or hybrid structures missing a post count, which limits material accounting."]
-    ];
-    let h=items.filter(i=>i[1]).map(([id,n,t,d])=>`<div class="flag" data-id="${id}"><span class="n">${n}</span><p><b>${t}</b>${d}</p></div>`).join("");
-    if(unbuilt.length) h+=`<div class="flag" data-id="unbuilt"><span class="n">${unbuilt.length}</span><p><b>${unbuilt.length===1?"Designated reach":"Designated reaches"} still to be treated</b>${unbuilt.map(n=>{const p=R.find(r=>r.properties.Reach_Name===n).properties;
-      return `${n} (design est. ${(p.Estimated_BDA||0)+(p.Estimated_PALS||0)} structures). ${p.Status_Note||""}`;}).join(" ")}</p></div>`;
-    box.innerHTML=h;
-    box.querySelectorAll(".flag").forEach(el=>el.addEventListener("click",()=>{
-      if(el.dataset.id==="unbuilt"){ const b=L.latLngBounds([]); unbuilt.forEach(n=>b.extend(reachLayers[n].getBounds()));
-        map.fitBounds(b,{padding:[40,40]}); return; }
-      setFlag(el.dataset.id);
-    }));
-  })();
 
-  /* ---------- Legend + layer control ---------- */
-  const legend=L.control({position:"bottomright"});
-  legend.onAdd=()=>{const d=L.DomUtil.create("div","legend");
-    d.innerHTML=`<h4>Reach treatment</h4><div>${Object.values(TREAT).map(t=>`<div class="row"><span class="poly" style="border-color:${t.line};background:#33433a;box-shadow:0 0 0 1px #0b1620;${t.dash?"border-style:dashed":""}"></span>${t.label}</div>`).join("")}</div>
-      <h4>Structures built</h4><div>${TYPE_ORDER.filter(t=>typeCounts[t]).map(t=>`<div class="row"><span class="sw" style="background:${TYPE[t].color}"></span>${t}</div>`).join("")}</div>`;
-    L.DomEvent.disableClickPropagation(d); return d;};
-  legend.addTo(map);
-  L.control.layers({"Imagery":imagery,"Topographic":topo,"Light":light},{"Reaches":reachGroup,"Reach labels":reachLabels,"As-built structures":structGroup},{position:"topright",collapsed:true}).addTo(map);
+  /* ---------------- modal ---------------- */
+  let M = {list:[], i:0, k:0};
+  function openModal(list, i){
+    if(!list.length) return;
+    M = {list, i, k: list[i].k || 0};
+    drawModal();
+    $("#modal").classList.add("on");
+    document.body.style.overflow = "hidden";
+  }
+  function closeModal(){ $("#modal").classList.remove("on"); document.body.style.overflow = ""; }
+  function step(d){ const n = M.i + d; if(n < 0 || n >= M.list.length) return; M.i = n; M.k = M.list[n].k || 0; drawModal(); }
+  function drawModal(){
+    const e = M.list[M.i], s = e.s, ph = s.photos[M.k], C = clsOf(s.cls);
+    const fg = ["Rock Structure","Wood Seeding"].includes(s.cls) ? "#1C3C5C" : "#fff";
+    $("#mPhoto").innerHTML = (ph ? `<img src="${thumb(ph.url,1600)}" alt="${esc(s.type)}, ${esc(s.reach)}">`
+      : `<div class="none"><b>No photo attached</b>This structure record has no photo yet.</div>`) +
+      `<button class="nav prev" ${M.i === 0 ? "disabled" : ""} aria-label="Previous">‹</button><button class="nav next" ${M.i === M.list.length-1 ? "disabled" : ""} aria-label="Next">›</button>`;
+    const srcNote = s.reachSrc && !/^inside design reach$/i.test(s.reachSrc) ? s.reachSrc : null;
+    $("#mDet").innerHTML = `<div class="mtop"><span class="pos">${M.i + 1} / ${M.list.length}</span><button class="x" aria-label="Close">×</button></div>
+      <h3>${esc(s.type)}</h3>
+      <span class="tag" style="background:${C.color};color:${fg}">${esc(C.label)}</span>
+      <dl>
+        <dt>Reach</dt><dd><a data-act="reach">${esc(s.reach)}</a></dd>
+        <dt>Build date</dt><dd>${s.date ? fmtDate(s.date) : "—"}</dd>
+        <dt>Posts</dt><dd>${s.posts != null ? s.posts : "—"}</dd>
+        <dt>Reinforced</dt><dd>${esc(s.reinforced || "—")}</dd>
+        ${srcNote ? `<dt>Reach note</dt><dd style="font-weight:400">${esc(srcNote)}</dd>` : ""}
+      </dl>
+      ${s.notes ? `<p class="mnote">“${esc(s.notes)}”</p>` : ""}
+      ${s.photos.length > 1 ? `<div class="mthumbs">${s.photos.map((p,k) => `<button data-k="${k}" class="${k === M.k ? "on" : ""}"><img src="${thumb(p.url,200)}" alt=""></button>`).join("")}</div>` : ""}
+      <div class="mbtns">
+        <button class="btn" data-act="zoom">Show on map</button>
+        ${ph ? `<a class="btn ghost" href="${ph.url}" target="_blank" rel="noopener">Open full-size photo</a>` : ""}
+      </div>
+      
+      <p class="muted" style="font-size:12px;margin-top:12px">${esc(C.desc)}</p>`;
+    $("#mPhoto .prev").onclick = () => step(-1);
+    $("#mPhoto .next").onclick = () => step(1);
+    $("#mDet .x").onclick = closeModal;
+    $("#mDet").querySelectorAll(".mthumbs button").forEach(b => b.onclick = () => { M.k = +b.dataset.k; drawModal(); });
+    $("#mDet [data-act=reach]").onclick = () => { closeModal(); setView("map"); setReach(s.reach, true); };
+    $("#mDet [data-act=zoom]").onclick = () => {
+      closeModal(); setView("map");
+      if(state.reach && state.reach !== s.reach) setReach(s.reach, false);
+      setTimeout(() => { map.setView([s.lat, s.lng], 18); const m = markers.get(s.oid); if(m){ m.openTooltip(); } }, 60);
+    };
+    // preload neighbours
+    [M.i-1, M.i+1].forEach(j => { const n = M.list[j]; if(n && n.s.photos[n.k||0]) (new Image()).src = thumb(n.s.photos[n.k||0].url, 1600); });
+  }
+  $("#modal").addEventListener("click", e => { if(e.target.id === "modal") closeModal(); });
+  document.addEventListener("keydown", e => {
+    if(!$("#modal").classList.contains("on")) return;
+    if(e.key === "Escape") closeModal();
+    if(e.key === "ArrowLeft") step(-1);
+    if(e.key === "ArrowRight") step(1);
+  });
 
-  map.on("overlayadd overlayremove",e=>{ if(e.layer===reachGroup){ e.type==="overlayadd"?reachCasing.addTo(map).bringToBack():map.removeLayer(reachCasing);} });
-  /* hide labels when zoomed far out, where they would pile up */
-  const syncLabels=()=>map.getContainer().classList.toggle("labels-off", map.getZoom()<13);
-  map.on("zoomend",syncLabels);
-  map.fitBounds(reachGroup.getBounds(),{padding:[20,20]});
-  syncLabels();
-  render();
+  /* ---------------- render all ---------------- */
+  function renderAll(){
+    $("#fClear").classList.toggle("show", !!(state.reach || state.cls));
+    const nPh = filtered().reduce((a,s) => a + s.photos.length, 0);
+    $("#nPhotos").textContent = nPh;
+    renderMap(); renderSidebar();
+    if(state.view === "photos") renderPhotos();
+    if(state.view === "stats") renderStats();
+  }
+
+  /* ---------------- boot ---------------- */
+  document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+  window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if(["map","photos","stats"].includes(v) && v !== state.view) setView(v); });
+
+  load().then(() => {
+    const live = $("#live");
+    live.querySelector("span").textContent = `Live from ArcGIS Online · ${D.structures.length} structures` + (D.lastEdit ? ` · edited ${fmtShort(D.lastEdit)}` : "");
+    buildFilters();
+    initMap();
+    renderAll();
+    $("#loading").classList.add("hide");
+    const v = location.hash.slice(1);
+    if(["photos","stats"].includes(v)) setView(v);
+  }).catch(err => {
+    console.error(err);
+    $("#live").classList.add("err"); $("#live").querySelector("span").textContent = "Could not reach ArcGIS Online";
+    $("#loading").classList.add("err");
+    $("#loadMsg").innerHTML = `<b>Couldn't load the live data from ArcGIS Online.</b><br><span style="font-size:13px">${esc(err.message)}</span><br><button class="btn" style="margin-top:10px" onclick="location.reload()">Try again</button>`;
+  });
 })();
 </script>
 </body>
