@@ -58,8 +58,8 @@
   .view{display:none;min-height:0}
   .view.on{display:grid}
   #view-map{grid-template-columns:400px 1fr}
-  #view-photos,#view-stats{overflow-y:auto;display:none}
-  #view-photos.on,#view-stats.on{display:block}
+  #view-photos,#view-stats,#view-impact{overflow-y:auto;display:none}
+  #view-photos.on,#view-stats.on,#view-impact.on{display:block}
   .page{max-width:1240px;margin:0 auto;padding:20px 22px 40px}
   .page h2{font-family:var(--hd);font-weight:800;font-size:28px;color:var(--navy);margin:0 0 2px;letter-spacing:.01em}
   .page .meta{color:var(--muted);font-size:14px;margin:0 0 16px}
@@ -112,6 +112,33 @@
   .strip button:hover img{transform:scale(1.06)}
   .linkbtn{border:0;background:none;color:var(--navy-2);font-weight:700;font-size:13.5px;cursor:pointer;padding:8px 0 0}
   .muted{color:var(--muted)}
+
+  /* ---------- Sidebar tabs + zones of influence ---------- */
+  .stabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e6ebe4;border-radius:9px;padding:4px;margin:0 0 14px}
+  .stabs button,.seg button{border:0;background:none;border-radius:6px;padding:7px 8px;font-family:var(--hd);font-weight:700;font-size:15px;letter-spacing:.03em;color:var(--muted);cursor:pointer}
+  .stabs button.on,.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(28,60,40,.2)}
+  .stabs button:focus-visible,.seg button:focus-visible{outline:2px solid var(--sky)}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:#e6ebe4;border-radius:9px;padding:4px;margin:0 0 12px}
+  .seg button.on{background:var(--navy);color:#fff}
+  .seg.inline{display:inline-grid;margin:0 0 10px} .seg.inline button{padding:6px 16px}
+  [hidden]{display:none !important}
+  .zrow{display:grid;grid-template-columns:18px 18px 1fr auto;gap:9px;align-items:center;padding:8px 0;border-top:1px solid #eef1f3;font-size:14px;cursor:pointer}
+  .zrow:first-of-type{border-top:0}
+  .zrow.sub{grid-template-columns:18px 1fr;padding-left:27px;font-size:13px}
+  .zrow input{width:17px;height:17px;margin:0;accent-color:var(--navy);cursor:pointer}
+  .zrow .sw{width:18px;height:13px;border-radius:3px;border:2px solid}
+  .zrow b{font-family:var(--hd);font-weight:800;font-size:17px;color:var(--navy);white-space:nowrap}
+  .zrow b small{font-family:var(--bd);font-weight:400;font-size:12px;color:var(--muted)}
+  .zrow.dis{opacity:.5;cursor:default} .zrow.dis input{cursor:default}
+  .zkey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);padding:0 0 8px 27px}
+  .zkey span{display:inline-flex;align-items:center;gap:5px} .zkey i{width:12px;height:10px;border-radius:2px}
+  .cardhd{display:flex;align-items:baseline;justify-content:space-between} .cardhd .linkbtn{padding:0}
+  .pair{display:flex;gap:18px;margin-top:8px} #impKpis .v{font-size:29px;white-space:nowrap} .pair small{font-size:14px;font-weight:700}
+  #view-impact .chartcard{min-width:0}
+  .legend{max-height:calc(100vh - 250px);overflow-y:auto}
+  .pair .s{font-size:12px;color:var(--muted);margin-top:2px}
+  #impKpis{grid-template-columns:repeat(auto-fill,minmax(212px,1fr))}
+  #impKpis .l{margin-top:0}
 
   /* ---------- Photos ---------- */
   .ptools{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
@@ -218,7 +245,8 @@
     .tu-logo{height:44px}
     header h1{font-size:22px}
     header .right{display:none}
-    nav.tabs button{font-size:15px;padding:8px 11px 9px}
+    .app{grid-template-columns:minmax(0,1fr)}
+    nav.tabs{gap:0;overflow-x:auto} nav.tabs button{font-size:15px;padding:8px 8px 9px;white-space:nowrap}
     .filters label{display:none}
     .filters select{min-width:0;flex:1 1 40%;padding-right:30px;font-size:14px}
     .filters .live{margin-left:0;width:100%}
@@ -227,6 +255,16 @@
     .mphoto{min-height:300px}
     .mphoto img{max-height:60vh}
     .modal{padding:10px}
+  }
+
+  /* Phones: map, zones, photos and headline numbers only */
+  @media (max-width: 640px){
+    header{padding:8px 14px 0} .tu-logo{height:34px} header h1{font-size:19px}
+    header .sub,.notice .more,.filters .live,.filters label,#fClass,.legend,nav.tabs [data-view=stats],
+    #side .card,#side p,#view-impact .charts,.ptools{display:none}
+    .notice{padding:5px 14px;font-size:12px} .filters{padding:8px 14px} .filters select{flex:1 1 100%}
+    #map{height:58vh} aside{padding:12px 14px 20px} .page{padding:14px 14px 28px}
+    .grid{grid-template-columns:1fr 1fr}
   }
 </style>
 </head>
@@ -252,11 +290,12 @@
       <button data-view="map" class="on" role="tab">Map</button>
       <button data-view="photos" role="tab">As-built photos<span class="n" id="nPhotos">–</span></button>
       <button data-view="stats" role="tab">Build stats</button>
+      <button data-view="impact" role="tab" id="tabImpact">Impact</button>
     </nav>
   </header>
   <div class="notice" role="note">
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#994C1D"/><rect x="11" y="6" width="2" height="8" fill="#fff"/><rect x="11" y="16" width="2" height="2" fill="#fff"/></svg>
-    <span><strong>For end-of-season review by BLM and Trout Unlimited only.</strong> Field-recorded as-built data; preliminary and subject to QA/QC. Not for public distribution or citation.</span>
+    <span><strong>For end-of-season review by BLM and Trout Unlimited only.</strong> <span class="more">Field-recorded as-built data; preliminary and subject to QA/QC. Not for public distribution or citation.</span></span>
   </div>
   <div class="filters">
     <label for="fReach">Reach</label>
@@ -268,7 +307,11 @@
   </div>
 
   <section class="view on" id="view-map">
-    <aside id="side"></aside>
+    <aside>
+      <div class="stabs" id="stabs"><button data-side="treat" class="on">Treatment</button><button data-side="zoi">Zones of influence</button></div>
+      <div id="side"></div>
+      <div id="zoiPanel" hidden></div>
+    </aside>
     <div id="map" aria-label="Map of Bridge Creek reaches, 2026 as-built structures and the Crosswhite Fire perimeter"></div>
   </section>
 
@@ -304,6 +347,23 @@
       <div class="foot" id="foot"></div>
     </div>
   </section>
+
+  <section class="view" id="view-impact">
+    <div class="page">
+      <h2>Impact</h2>
+      <p class="meta" id="impMeta"></p>
+      <div class="kpis" id="impKpis"></div>
+      <div class="charts">
+        <div class="chartcard"><h3>Channel</h3><p class="meta muted">Meters of channel in each zone.</p><div class="cbox"><canvas id="cImpLen"></canvas></div></div>
+        <div class="chartcard"><h3>Floodplain</h3><p class="meta muted">Acres in each zone.</p><div class="cbox"><canvas id="cImpAc"></canvas></div></div>
+        <div class="chartcard wide"><h3>Impact by reach</h3><p class="meta muted">Click a reach to see its zones on the map.</p>
+          <div class="seg inline" id="impSeg"><button data-stage="base">Baseflow</button><button data-stage="flood">Typical flood</button></div>
+          <div style="overflow-x:auto"><table id="impTable"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+      <div class="foot" id="impFoot"></div>
+    </div>
+  </section>
 </div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Structure record">
@@ -317,6 +377,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="data/crosswhite_fire_perimeter.js"></script>
+<script src="data/bridge_zoi_2026.js"></script>
 <script>
 /* =====================================================================
    CONFIG — everything that is "ours" lives here.
@@ -387,7 +448,20 @@ const CFG = {
   // Display names for reach values on the structure records (AGOL value -> name shown on the map).
   // Easiest long-term fix is to change the value in AGOL; then remove the entry here.
   reachRename: { "Brummels Run 01": "Extra Implementation" },
-  labelMinZoom: 13
+  labelMinZoom: 13,
+
+  // Zones of influence (data/bridge_zoi_2026.js, static). Listed top layer first.
+  // unit: "m" = meters of channel, "ac" = acres. impact: label on the Impact tab (omit to leave it off).
+  zoi: {
+    lateral:     { label: "Lateral channel migration", color: "#FF2D55", fill: .75 },
+    cover:       { label: "Cover and complexity",      color: "#C8E63C", fill: .5,  unit: "m",  impact: "Increased fish habitat complexity" },
+    aggradation: { label: "Channel aggradation",       color: "#F39A3C", fill: .5,  unit: "m",  impact: "Enhanced channel aggradation" },
+    pond:        { label: "Pond and wetland creation", color: "#2F7CF6", fill: .42, unit: "m",  impact: "Ponded channel" },
+    overbank:    { label: "Overbank flow dispersal",   color: "#82C3FF", fill: .48, unit: "ac", impact: "Floodplain connectivity" },
+    riparian:    { label: "Riparian and wetland expansion", color: "#4FBF4F", fill: .3, unit: "ac", impact: "Riparian and wetland expansion" }
+  },
+  zoiStages: { base: "Baseflow", flood: "Typical flood" },
+  zoiVeg: { mapped: { color: "#4FBF4F", label: "Riparian vegetation" }, none: { color: "#FFD23F", label: "No riparian vegetation" }, unmapped: { color: "#969696", label: "Vegetation not mapped" } }
 };
 
 (function(){
@@ -439,8 +513,9 @@ const CFG = {
 
   /* ---------------- state ---------------- */
   const D = { structures:[], reaches:[], reachByName:new Map(), photos:[], lastEdit:null, loadedAt:null };
-  const state = { view:"map", reach:"", cls:"", sort:"id" };
-  let map, reachGroup, reachCasing, labelGroup, structGroup, fireLayer;
+  const state = { view:"map", reach:"", cls:"", sort:"id",
+    side:"treat", zStage:"", zTypes:new Set(Object.keys(CFG.zoi)), zVeg:false, impStage:"flood" };
+  let map, reachGroup, reachCasing, labelGroup, structGroup, fireLayer, zoiGroup;
   const markers = new Map();   // oid -> marker
   const charts = {};
 
@@ -556,6 +631,7 @@ const CFG = {
     if(v === "map" && map) setTimeout(() => map.invalidateSize(), 0);
     if(v === "photos") renderPhotos();
     if(v === "stats") renderStats();
+    if(v === "impact") renderImpact();
     if(location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v);
   }
 
@@ -609,6 +685,12 @@ const CFG = {
       markers.set(s.oid, m);
     });
 
+    // Zones of influence: above the reach fills, below the structure markers
+    if(ZOI.length){
+      map.createPane("zoi").style.zIndex = 450;
+      zoiGroup = L.layerGroup().addTo(map);
+    }
+
     const legend = L.control({position:"bottomright"});
     legend.onAdd = () => {
       const d = L.DomUtil.create("div", "legend");
@@ -619,7 +701,7 @@ const CFG = {
         <h4>Reach treatment</h4><div>${CFG.treatmentOrder.filter(t => present.has(t) && t !== "Field-added").map(t => { const T = trOf(t);
           return `<div class="row"><span class="poly" style="border-color:${T.line};background:#33433a;box-shadow:0 0 0 1px #0b1620;${T.dash?"border-style:dashed":""}"></span>${T.label}</div>`; }).join("")}
           ${window.BRIDGE_FIRE ? `<div class="row"><span class="poly" style="border-color:#E4572E;border-style:dashed;background:#E4572E22"></span>Crosswhite Fire perimeter</div>` : ""}</div>
-        <h4>Structures built</h4><div>${legTypes.map(t => `<div class="row">${symSlot(t, tc[t])}${esc(t)}</div>`).join("")}</div></div>`;
+        <h4>Structures built</h4><div>${legTypes.map(t => `<div class="row">${symSlot(t, tc[t])}${esc(t)}</div>`).join("")}</div><div id="legZoi"></div></div>`;
       const btn = d.querySelector(".toggle");
       btn.addEventListener("click", () => { d.classList.toggle("min"); btn.textContent = d.classList.contains("min") ? "Legend ▸" : "Legend ▾"; });
       if(window.innerWidth < 900){ d.classList.add("min"); btn.textContent = "Legend ▸"; }
@@ -677,6 +759,113 @@ const CFG = {
     reachGroup.eachLayer(l => l.setStyle(reachStyle(l.feature.__r)));
     D.reaches.forEach(r => { if(r.label){ const el = r.label.getElement(); if(el) el.classList.toggle("sel", r.name === state.reach); } });
     map._syncLabels && map._syncLabels();
+    renderZoi();
+  }
+
+  /* ---------------- zones of influence ---------------- */
+  const ZOI = ((window.BRIDGE_ZOI && window.BRIDGE_ZOI.features) || []).map(f => {
+    const p = f.properties; return Object.assign({}, p, {feature:f, reach: CFG.reachRename[p.reach] || p.reach}); });
+  const AC = 4046.8564, zTypes = Object.keys(CFG.zoi);
+  const zHas = (t, st) => ZOI.some(z => z.type === t && z.stages.includes(st));
+  // Total for a type and stage: meters of channel or acres
+  function zSum(t, st, reach){
+    const m = CFG.zoi[t].unit === "m";
+    return ZOI.filter(z => z.type === t && z.stages.includes(st) && (!reach || z.reach === reach))
+      .reduce((a,z) => a + (m ? z.len_m : z.area_m2 / AC), 0);
+  }
+  const zNum = (t, v) => !v ? "0" : CFG.zoi[t].unit === "m" ? fmt(v < 10 ? Math.round(v) : Math.round(v/10)*10) : v < .1 ? "<0.1" : v.toFixed(1);
+  const zUnit = t => CFG.zoi[t].unit === "m" ? "m" : "ac";
+  function renderZoi(){
+    if(!zoiGroup) return;
+    zoiGroup.clearLayers();
+    const on = state.zStage ? zTypes.filter(t => state.zTypes.has(t) && zHas(t, state.zStage)) : [];
+    const add = (z, color, fill, label) => {
+      const l = L.geoJSON(z.feature, {pane:"zoi", bubblingMouseEvents:false,
+        style: () => ({color, weight:1.4, opacity:.95, fillColor:color, fillOpacity:fill})});
+      l.bindTooltip(esc(label) + " · " + esc(z.reach), {sticky:true, className:"st-tip"});
+      l.on("click", () => setReach(state.reach === z.reach ? "" : z.reach, state.reach !== z.reach));
+      zoiGroup.addLayer(l);
+    };
+    [...on].reverse().forEach(t => {          // draw bottom layer first
+      const T = CFG.zoi[t], veg = t === "riparian" && state.zVeg;
+      if(veg) ZOI.filter(z => z.type === "veg" && (!state.reach || z.reach === state.reach))
+        .forEach(z => add(z, CFG.zoiVeg[z.veg].color, .5, CFG.zoiVeg[z.veg].label + (z.veg === "unmapped" ? "" : ", 2024")));
+      else ZOI.filter(z => z.type === t && z.stages.includes(state.zStage) && (!state.reach || z.reach === state.reach))
+        .forEach(z => add(z, T.color, T.fill, T.label));
+    });
+    const lg = $("#legZoi");
+    if(lg) lg.innerHTML = on.length ? `<h4 style="margin-top:8px">Zones · ${CFG.zoiStages[state.zStage]}</h4><div>${on.map(t => t === "riparian" && state.zVeg
+      ? Object.values(CFG.zoiVeg).map(v => `<div class="row"><span class="poly" style="border-color:${v.color};background:${v.color}88"></span>${v.label}</div>`).join("")
+      : `<div class="row"><span class="poly" style="border-color:${CFG.zoi[t].color};background:${CFG.zoi[t].color}88"></span>${esc(CFG.zoi[t].label)}</div>`).join("")}</div>` : "";
+  }
+  function renderZoiPanel(){
+    const el = $("#zoiPanel"), st = state.zStage, off = !st;
+    const row = t => {
+      const T = CFG.zoi[t], na = !off && !zHas(t, st), dis = off || na;
+      const val = off || !T.unit ? "" : `<b>${zNum(t, zSum(t, st, state.reach))} <small>${zUnit(t)}</small></b>`;
+      return `<label class="zrow${dis ? " dis" : ""}"><input type="checkbox" data-t="${t}" ${state.zTypes.has(t) ? "checked" : ""} ${dis ? "disabled" : ""}>
+        <span class="sw" style="border-color:${T.color};background:${T.color}77"></span><span>${esc(T.label)}</span>${na ? `<span class="muted" style="font-size:12px">flood only</span>` : val}</label>`;
+    };
+    const ripOff = off || !state.zTypes.has("riparian"), all = zTypes.every(t => state.zTypes.has(t));
+    el.innerHTML = `${state.reach ? `<button class="back" id="zBack">← All reaches</button>` : ""}
+      <div class="rhead"><h3>${esc(state.reach || "Zones of influence")}</h3><span class="tag" style="background:#994C1D">Hypothesized</span></div>
+      <div class="seg" id="zSeg"><button data-stage="">Off</button><button data-stage="base">Baseflow</button><button data-stage="flood">Typical flood</button></div>
+      <div class="card"><div class="cardhd"><h4>Zone types</h4><button class="linkbtn" id="zAll" ${off ? "hidden" : ""}>${all ? "Clear all" : "Select all"}</button></div>
+        ${zTypes.map(row).join("")}
+        <label class="zrow sub${ripOff ? " dis" : ""}"><input type="checkbox" id="zVeg" ${state.zVeg ? "checked" : ""} ${ripOff ? "disabled" : ""}><span>Show 2024 vegetation (pre-fire)</span></label>
+        ${state.zVeg && !ripOff ? `<div class="zkey">${Object.values(CFG.zoiVeg).map(v => `<span><i style="background:${v.color}"></i>${v.label}</span>`).join("")}</div>` : ""}
+      </div>
+      <button class="linkbtn" id="zImp" style="padding:0">See impact summary →</button>`;
+    el.querySelectorAll("#zSeg button").forEach(b => { b.classList.toggle("on", b.dataset.stage === st); b.setAttribute("aria-pressed", b.dataset.stage === st);
+      b.addEventListener("click", () => { state.zStage = b.dataset.stage; syncZoi(); }); });
+    el.querySelectorAll("input[data-t]").forEach(i => i.addEventListener("change", () => { i.checked ? state.zTypes.add(i.dataset.t) : state.zTypes.delete(i.dataset.t); syncZoi(); }));
+    $("#zVeg").addEventListener("change", e => { state.zVeg = e.target.checked; syncZoi(); });
+    $("#zAll").addEventListener("click", () => { state.zTypes = new Set(all ? [] : zTypes); syncZoi(); });
+    $("#zImp").addEventListener("click", () => setView("impact"));
+    const bk = $("#zBack"); if(bk) bk.addEventListener("click", () => setReach("", true));
+  }
+  function syncZoi(){ renderZoi(); renderZoiPanel(); }
+  function setSide(v){
+    state.side = v;
+    document.querySelectorAll("#stabs button").forEach(b => b.classList.toggle("on", b.dataset.side === v));
+    $("#side").hidden = v !== "treat"; $("#zoiPanel").hidden = v !== "zoi";
+  }
+
+  /* ---------------- impact ---------------- */
+  function renderImpact(){
+    const types = zTypes.filter(t => CFG.zoi[t].impact), S = CFG.zoiStages, reach = state.reach;
+    $("#impMeta").innerHTML = `These are <b>hypothesized zones of impact</b> for the 2026 treatment, not measured results. Showing: <b>${esc(reach || "All reaches")}</b>.`;
+    const veg = ZOI.filter(z => z.type === "veg" && z.veg === "none" && (!reach || z.reach === reach)).reduce((a,z) => a + z.area_m2, 0) / AC;
+    $("#impKpis").innerHTML = types.map(t => {
+      const T = CFG.zoi[t], b = zSum(t, "base", reach), f = zSum(t, "flood", reach), v = x => `<div class="v">${zNum(t, x)}<small> ${zUnit(t)}</small></div>`;
+      return `<div class="kpi" style="border-top-color:${T.color}"><div class="l">${esc(T.impact)}</div><div class="pair">${t === "riparian"
+        ? `<div>${v(f)}<div class="s">${veg ? zNum(t, veg) + " ac had no riparian vegetation in 2024" : "both stages"}</div></div>`
+        : `<div>${v(b)}<div class="s">${S.base}</div></div><div>${v(f)}<div class="s">${S.flood}</div></div>`}</div></div>`; }).join("");
+
+    if(window.Chart){
+      Chart.defaults.font.family = '"Source Sans 3", "Segoe UI", Arial, sans-serif'; Chart.defaults.color = "#5f6e7a";
+      const draw = (key, id, unit) => {
+        if(charts[key]) charts[key].destroy();
+        const ts = types.filter(t => CFG.zoi[t].unit === unit);
+        charts[key] = new Chart($(id), {type:"bar", data:{labels:ts.map(t => CFG.zoi[t].impact), datasets:["base","flood"].map((s,i) => ({label:S[s],
+            data:ts.map(t => unit === "m" ? Math.round(zSum(t, s, reach)/10)*10 : +zSum(t, s, reach).toFixed(1)), backgroundColor:i ? "#2D5940" : "#9DBBA8", borderRadius:4}))},
+          options:{indexAxis:"y", maintainAspectRatio:false, plugins:{legend:{position:"bottom", labels:{boxWidth:12}}, tooltip:{callbacks:{label:c => `${c.dataset.label}: ${fmt(c.raw)} ${unit}`}}},
+            scales:{x:{grid:{color:"#eef1f3"}, title:{display:true, text:unit === "m" ? "meters of channel" : "acres"}}, y:{grid:{display:false}}}}});
+      };
+      draw("impLen", "#cImpLen", "m"); draw("impAc", "#cImpAc", "ac");
+    }
+
+    document.querySelectorAll("#impSeg button").forEach(b => { b.classList.toggle("on", b.dataset.stage === state.impStage);
+      b.onclick = () => { state.impStage = b.dataset.stage; renderImpact(); }; });
+    const st = state.impStage, names = [...new Set(ZOI.map(z => z.reach))].filter(n => !reach || n === reach).sort(natSort);
+    const cell = (t, n) => { const v = zSum(t, st, n); return v ? zNum(t, v) : "<span class='of'>–</span>"; };
+    $("#impTable thead").innerHTML = `<tr><th>Reach</th>${types.map(t => `<th>${esc(({cover:"Habitat complexity", aggradation:"Aggradation", pond:"Ponded channel", overbank:"Floodplain", riparian:"Riparian"})[t])} (${zUnit(t)})</th>`).join("")}</tr>`;
+    const tb = $("#impTable tbody");
+    tb.innerHTML = names.map(n => `<tr data-reach="${esc(n)}"><td>${esc(n)}</td>${types.map(t => `<td>${cell(t, n)}</td>`).join("")}</tr>`).join("")
+      + `<tr class="total"><td>${reach ? "Total" : "All reaches"}</td>${types.map(t => `<td>${cell(t, reach)}</td>`).join("")}</tr>`;
+    tb.querySelectorAll("tr[data-reach]").forEach(tr => tr.addEventListener("click", () => { state.zStage = st; setSide("zoi"); setView("map"); setReach(tr.dataset.reach, true); }));
+    $("#impFoot").innerHTML = `Zones overlap, so values should not be added together. Channel length includes mapped side channels and is rounded to 10 m.
+      Zones were mapped from LiDAR and 2026 as-built structures. The structure filter does not apply here.`;
   }
 
   /* ---------------- sidebar ---------------- */
@@ -709,7 +898,7 @@ const CFG = {
     side.querySelectorAll(".strip button").forEach(btn => btn.addEventListener("click", () => openModal(ph, +btn.dataset.i)));
     const ap = $("#allPh"); if(ap) ap.addEventListener("click", () => setView("photos"));
     const bk = $("#backAll"); if(bk) bk.addEventListener("click", () => setReach("", true));
-    side.scrollTop = 0;
+    side.parentElement.scrollTop = 0;
   }
   function renderSidebar(){
     const side = $("#side");
@@ -792,7 +981,7 @@ const CFG = {
 
     Chart.defaults.font.family = '"Source Sans 3", "Segoe UI", Arial, sans-serif';
     Chart.defaults.color = "#5f6e7a";
-    Object.values(charts).forEach(c => c.destroy());
+    ["type","reach","time"].forEach(k => charts[k] && charts[k].destroy());
 
     // By type
     const tt = {}; arr.forEach(s => { (tt[s.type] ||= {n:0, cls:s.cls}).n++; });
@@ -899,14 +1088,17 @@ const CFG = {
     $("#fClear").classList.toggle("show", !!(state.reach || state.cls));
     const nPh = filtered().reduce((a,s) => a + s.photos.length, 0);
     $("#nPhotos").textContent = nPh;
-    renderMap(); renderSidebar();
+    renderMap(); renderSidebar(); renderZoiPanel();
     if(state.view === "photos") renderPhotos();
     if(state.view === "stats") renderStats();
+    if(state.view === "impact") renderImpact();
   }
 
   /* ---------------- boot ---------------- */
   document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
-  window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if(["map","photos","stats"].includes(v) && v !== state.view) setView(v); });
+  document.querySelectorAll("#stabs button").forEach(b => b.addEventListener("click", () => setSide(b.dataset.side)));
+  if(!ZOI.length){ $("#stabs").hidden = true; $("#tabImpact").hidden = true; }
+  window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if(["map","photos","stats","impact"].includes(v) && v !== state.view) setView(v); });
 
   load().then(() => {
     const live = $("#live");
@@ -916,7 +1108,7 @@ const CFG = {
     renderAll();
     $("#loading").classList.add("hide");
     const v = location.hash.slice(1);
-    if(["photos","stats"].includes(v)) setView(v);
+    if(["photos","stats","impact"].includes(v)) setView(v);
   }).catch(err => {
     console.error(err);
     $("#live").classList.add("err"); $("#live").querySelector("span").textContent = "Could not reach ArcGIS Online";
